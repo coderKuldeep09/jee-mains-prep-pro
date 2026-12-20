@@ -99,6 +99,9 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
 
   const [pattern, setPattern] = useState<PatternPreset>(defaultPreset);
   const [customTotal, setCustomTotal] = useState(defaultPreset === "2025_75" ? 75 : 90);
+  const [customTotalInput, setCustomTotalInput] = useState(
+    String(defaultPreset === "2025_75" ? 75 : 90)
+  );
   const [timeLimitMins, setTimeLimitMins] = useState(180);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
@@ -131,7 +134,10 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
         if (parsed.responses) setResponses(parsed.responses);
         if (typeof parsed.elapsedSec === "number") setElapsedSec(parsed.elapsedSec);
         if (parsed.pattern) setPattern(parsed.pattern);
-        if (typeof parsed.customTotal === "number") setCustomTotal(parsed.customTotal);
+        if (typeof parsed.customTotal === "number") {
+          setCustomTotal(parsed.customTotal);
+          setCustomTotalInput(String(parsed.customTotal));
+        }
         if (parsed.officialKeys) setOfficialKeys(parsed.officialKeys);
       }
     } catch {
@@ -457,11 +463,24 @@ export function PaperOmsWorkspace({ paper }: { paper: PyqPaper }) {
                     </select>
                     {pattern === "CUSTOM" && (
                       <input
-                        type="number"
-                        min={1}
-                        max={150}
-                        value={customTotal}
-                        onChange={(e) => setCustomTotal(Number(e.target.value) || 30)}
+                        type="text"
+                        inputMode="numeric"
+                        value={customTotalInput}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^0-9]/g, "");
+                          setCustomTotalInput(raw);
+                          if (raw !== "") {
+                            setCustomTotal(Math.min(150, Math.max(1, Number(raw))));
+                          }
+                        }}
+                        onBlur={() => {
+                          const parsed =
+                            customTotalInput === ""
+                              ? customTotal
+                              : Math.min(150, Math.max(1, Number(customTotalInput) || 30));
+                          setCustomTotal(parsed);
+                          setCustomTotalInput(String(parsed));
+                        }}
                         className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 font-semibold"
                         title="Total Questions"
                       />

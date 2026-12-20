@@ -52,9 +52,29 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [chapterSearch, setChapterSearch] = useState("");
   const [questionTypes, setQuestionTypes] = useState<QuestionType[]>(["MCQ", "NUMERICAL"]);
   const [numQuestions, setNumQuestions] = useState<number>(isMock ? 30 : 15);
+  const [numQuestionsInput, setNumQuestionsInput] = useState<string>(String(isMock ? 30 : 15));
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(isMock ? 60 : 0);
+  const [timeLimitInput, setTimeLimitInput] = useState<string>(String(isMock ? 60 : 0));
   const [positiveMarks, setPositiveMarks] = useState<number>(4);
+  const [positiveMarksInput, setPositiveMarksInput] = useState<string>("4");
   const [negativeMarks, setNegativeMarks] = useState<number>(isMock ? 1 : 0);
+  const [negativeMarksInput, setNegativeMarksInput] = useState<string>(String(isMock ? 1 : 0));
+
+  useEffect(() => {
+    setNumQuestionsInput(String(numQuestions));
+  }, [numQuestions]);
+
+  useEffect(() => {
+    setTimeLimitInput(String(timeLimitMinutes));
+  }, [timeLimitMinutes]);
+
+  useEffect(() => {
+    setPositiveMarksInput(String(positiveMarks));
+  }, [positiveMarks]);
+
+  useEffect(() => {
+    setNegativeMarksInput(String(negativeMarks));
+  }, [negativeMarks]);
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
   const [onlyUnattempted, setOnlyUnattempted] = useState(false);
   const [autoGenerateFresh, setAutoGenerateFresh] = useState(true);
@@ -866,11 +886,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               />
               <div className="flex justify-between items-center mt-3 gap-2">
                 <input
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={numQuestions}
-                  onChange={(e) => setNumQuestions(Math.max(1, Number(e.target.value)))}
+                  type="text"
+                  inputMode="numeric"
+                  value={numQuestionsInput}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9]/g, "");
+                    setNumQuestionsInput(raw);
+                    if (raw !== "") {
+                      const parsed = Math.min(120, Math.max(1, Number(raw)));
+                      setNumQuestions(parsed);
+                    }
+                  }}
+                  onBlur={() => {
+                    const parsed =
+                      numQuestionsInput === ""
+                        ? numQuestions
+                        : Math.min(120, Math.max(1, Number(numQuestionsInput) || 1));
+                    setNumQuestions(parsed);
+                    setNumQuestionsInput(String(parsed));
+                  }}
                   className="w-24 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
                 <span className="text-xs text-slate-500">
@@ -887,11 +921,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
-                  type="number"
-                  min={isMock ? 1 : 0}
-                  max={360}
-                  value={timeLimitMinutes}
-                  onChange={(e) => setTimeLimitMinutes(Math.max(0, Number(e.target.value)))}
+                  type="text"
+                  inputMode="numeric"
+                  value={timeLimitInput}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9]/g, "");
+                    setTimeLimitInput(raw);
+                    if (raw !== "") {
+                      setTimeLimitMinutes(Math.min(360, Math.max(0, Number(raw))));
+                    }
+                  }}
+                  onBlur={() => {
+                    const minVal = isMock ? 1 : 0;
+                    const parsed =
+                      timeLimitInput === ""
+                        ? timeLimitMinutes
+                        : Math.min(360, Math.max(minVal, Number(timeLimitInput) || minVal));
+                    setTimeLimitMinutes(parsed);
+                    setTimeLimitInput(String(parsed));
+                  }}
                   className="w-24 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -919,11 +967,26 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   Correct (+ Marks)
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={positiveMarks}
-                  onChange={(e) => setPositiveMarks(Number(e.target.value))}
+                  type="text"
+                  inputMode="decimal"
+                  value={positiveMarksInput}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9.]/g, "");
+                    setPositiveMarksInput(raw);
+                    const n = Number(raw);
+                    if (raw !== "" && !Number.isNaN(n) && n >= 1) {
+                      setPositiveMarks(Math.min(20, n));
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(positiveMarksInput);
+                    const parsed =
+                      positiveMarksInput === "" || Number.isNaN(n)
+                        ? positiveMarks
+                        : Math.min(20, Math.max(1, n));
+                    setPositiveMarks(parsed);
+                    setPositiveMarksInput(String(parsed));
+                  }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
               </div>
@@ -932,12 +995,26 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   Wrong (- Marks)
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  max={5}
-                  step={0.5}
-                  value={negativeMarks}
-                  onChange={(e) => setNegativeMarks(Number(e.target.value))}
+                  type="text"
+                  inputMode="decimal"
+                  value={negativeMarksInput}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9.]/g, "");
+                    setNegativeMarksInput(raw);
+                    const n = Number(raw);
+                    if (raw !== "" && !Number.isNaN(n) && n >= 0) {
+                      setNegativeMarks(Math.min(10, n));
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(negativeMarksInput);
+                    const parsed =
+                      negativeMarksInput === "" || Number.isNaN(n)
+                        ? negativeMarks
+                        : Math.min(10, Math.max(0, n));
+                    setNegativeMarks(parsed);
+                    setNegativeMarksInput(String(parsed));
+                  }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
               </div>
