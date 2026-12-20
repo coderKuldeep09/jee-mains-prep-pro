@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Sliders,
@@ -11,8 +11,11 @@ import {
   Check,
   Bookmark,
   Filter,
+  Search,
+  Layers,
 } from "lucide-react";
 import type { Difficulty, QuestionType, SessionMode, Subject } from "@/types";
+import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
 
 interface MetaResponse {
   totalQuestions: number;
@@ -40,6 +43,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [subjects, setSubjects] = useState<Subject[]>(["Physics", "Chemistry", "Mathematics"]);
   const [difficulties, setDifficulties] = useState<Difficulty[]>(["Easy", "Medium", "Hard"]);
   const [chapters, setChapters] = useState<string[]>([]);
+  const [chapterSearch, setChapterSearch] = useState("");
   const [questionTypes, setQuestionTypes] = useState<QuestionType[]>(["MCQ", "NUMERICAL"]);
   const [numQuestions, setNumQuestions] = useState<number>(isMock ? 30 : 15);
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(isMock ? 60 : 0);
@@ -66,12 +70,43 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       .catch(() => {});
   }, [subjects, difficulties, chapters, questionTypes]);
 
+  const activeUnits = useMemo(() => getUnitsForSubjects(subjects), [subjects]);
+
+  // Include any user-added custom chapters that may not be in the static syllabus list
+  const unitsWithExtraChapters = useMemo(() => {
+    const knownChapters = new Set(activeUnits.flatMap((u) => u.chapters));
+    const extras: SyllabusUnit[] = [];
+    for (const s of subjects) {
+      const dbChaps = meta?.chaptersBySubject[s] ?? [];
+      const extraChaps = dbChaps.filter((c) => !knownChapters.has(c));
+      if (extraChaps.length > 0) {
+        extras.push({
+          id: `${s.toLowerCase()}-custom`,
+          name: "Other / Custom Topics",
+          subject: s,
+          chapters: extraChaps,
+        });
+      }
+    }
+    return [...activeUnits, ...extras];
+  }, [activeUnits, meta, subjects]);
+
   function toggleItem<T>(list: T[], item: T, setter: (next: T[]) => void, minOne = true) {
     if (list.includes(item)) {
       if (minOne && list.length === 1) return;
       setter(list.filter((x) => x !== item));
     } else {
       setter([...list, item]);
+    }
+  }
+
+  function toggleUnit(unit: SyllabusUnit) {
+    const unitChaps = unit.chapters;
+    const allSelected = unitChaps.every((c) => chapters.includes(c));
+    if (allSelected) {
+      setChapters((prev) => prev.filter((c) => !unitChaps.includes(c)));
+    } else {
+      setChapters((prev) => Array.from(new Set([...prev, ...unitChaps])));
     }
   }
 
@@ -83,12 +118,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     num: number;
     time: number;
     neg: number;
+    chapters?: string[];
     bookmarked?: boolean;
   }) {
     setTitle(preset.label);
     setSubjects(preset.subjects);
     setDifficulties(preset.difficulties);
-    setChapters([]);
+    setChapters(preset.chapters ?? []);
     setQuestionTypes(preset.types);
     setNumQuestions(preset.num);
     setTimeLimitMinutes(preset.time);
@@ -96,12 +132,6 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     setNegativeMarks(preset.neg);
     setOnlyBookmarked(Boolean(preset.bookmarked));
   }
-
-  const availableChapters = meta
-    ? subjects.flatMap((s) =>
-        (meta.chaptersBySubject[s] ?? []).map((ch) => ({ subject: s, chapter: ch }))
-      )
-    : [];
 
   async function handleStart() {
     setError(null);
@@ -140,38 +170,40 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   }
 
   const matchingCount = meta?.matchingCount ?? 0;
+  const searchTerm = chapterSearch.trim().toLowerCase();
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
-        <div className="soft-blush-card rounded-[22px] p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
+    <div className="space-y-8">
+      {/* Spacious Header Banner */}
+      <div className="gradient-frame-brand p-1.5 rounded-[30px] shadow-md">
+        <div className="soft-blush-card rounded-[24px] px-6 py-7 sm:px-9 sm:py-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
                 {isMock ? (
-                  <Timer className="w-5 h-5 text-[#FF8659]" />
+                  <Timer className="w-6 h-6 text-[#FF8659]" />
                 ) : (
-                  <BookOpenCheck className="w-5 h-5 text-[#8A6BFF]" />
+                  <BookOpenCheck className="w-6 h-6 text-[#8A6BFF]" />
                 )}
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14141F]">
                   <span className="gradient-text-brand">
                     {isMock ? "Custom Mock Test" : "Custom Practice"}
                   </span>{" "}
                   {isMock ? "Builder (NTA CBT)" : "Studio"}
                 </h1>
-                <p className="text-slate-600 text-sm mt-1">
+                <p className="text-slate-600 text-sm mt-1.5 max-w-2xl leading-relaxed">
                   {isMock
-                    ? "Simulate real JEE Main exam conditions with custom subjects, time limit, negative marking, question palette & post-test analysis."
-                    : "Solve JEE Main questions at your pace with instant answer verification, formula hints, and step-by-step solutions."}
+                    ? "Pick subjects, main units (e.g. Organic Chemistry, Mechanics, Trigonometry), chapters, difficulty, and timer for zero-repeat NTA mock tests."
+                    : "Customize subjects, units, chapters, difficulty, and optional timer with instant KaTeX solutions."}
                 </p>
               </div>
             </div>
-            <div className="bg-white border border-rose-100 rounded-2xl px-5 py-2.5 text-center shrink-0 shadow-sm">
+
+            <div className="bg-white border border-rose-100 rounded-2xl px-6 py-3 text-center shrink-0 shadow-sm">
               <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5">
                 Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
               </div>
             </div>
@@ -180,12 +212,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
       </div>
 
       {/* Quick Presets */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-          <Sparkles className="w-4 h-4 text-indigo-600" />
+      <div className="bg-white/95 rounded-3xl border border-white p-6 sm:p-7 shadow-[0_8px_30px_rgb(20,20,31,0.04)]">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
+          <Sparkles className="w-4 h-4 text-[#6E45FF]" />
           Quick Presets
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {isMock ? (
             <>
               <button
@@ -201,10 +233,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-[#6E45FF] hover:bg-indigo-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Full JEE Main (75Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">PCM · 180 min · +4/-1</div>
+                <div className="font-bold text-sm text-[#14141F]">Full JEE Main (75Q)</div>
+                <div className="text-xs text-slate-500 mt-1">PCM · 180 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -219,46 +251,61 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 1,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-[#6E45FF] hover:bg-indigo-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Mini PCM Mock (30Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">PCM · 60 min · +4/-1</div>
+                <div className="font-bold text-sm text-[#14141F]">Mini PCM Mock (30Q)</div>
+                <div className="text-xs text-slate-500 mt-1">PCM · 60 min · +4/-1</div>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   applyPreset({
-                    label: "Physics Full Drill (25Q)",
-                    subjects: ["Physics"],
+                    label: "Organic Chemistry Mock (20Q)",
+                    subjects: ["Chemistry"],
+                    chapters: [
+                      "General Organic Chemistry (GOC)",
+                      "Hydrocarbons & Haloalkanes",
+                      "Alcohols, Phenols and Ethers",
+                      "Aldehydes, Ketones and Carboxylic Acids",
+                      "Amines & Diazonium Salts",
+                      "Biomolecules",
+                    ],
                     difficulties: ["Easy", "Medium", "Hard"],
+                    types: ["MCQ", "NUMERICAL"],
+                    num: 20,
+                    time: 35,
+                    neg: 1,
+                  })
+                }
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-[#6E45FF] hover:bg-indigo-50/40 transition-all"
+              >
+                <div className="font-bold text-sm text-[#14141F]">Organic Chem Mock (20Q)</div>
+                <div className="text-xs text-slate-500 mt-1">Organic Unit · 35 min</div>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    label: "Calculus & Trig Mock (25Q)",
+                    subjects: ["Mathematics"],
+                    chapters: [
+                      "Trigonometry",
+                      "Limits, Continuity and Differentiability",
+                      "Application of Derivatives",
+                      "Indefinite & Definite Integration",
+                      "Differential Equations",
+                    ],
+                    difficulties: ["Medium", "Hard"],
                     types: ["MCQ", "NUMERICAL"],
                     num: 25,
                     time: 50,
                     neg: 1,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-[#6E45FF] hover:bg-indigo-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Physics Mock (25Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">Physics · 50 min · +4/-1</div>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  applyPreset({
-                    label: "Hard Rank Booster (15Q)",
-                    subjects: ["Physics", "Chemistry", "Mathematics"],
-                    difficulties: ["Medium", "Hard"],
-                    types: ["MCQ", "NUMERICAL"],
-                    num: 15,
-                    time: 30,
-                    neg: 1,
-                  })
-                }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all"
-              >
-                <div className="font-semibold text-sm text-slate-900">Hard Rank Booster (15Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">Med + Hard · 30 min · +4/-1</div>
+                <div className="font-bold text-sm text-[#14141F]">Calculus + Trig (25Q)</div>
+                <div className="text-xs text-slate-500 mt-1">Math Units · 50 min</div>
               </button>
             </>
           ) : (
@@ -276,28 +323,37 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 0,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Daily Mixed (15Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">PCM · Untimed · Solutions on</div>
+                <div className="font-bold text-sm text-[#14141F]">Daily Mixed (15Q)</div>
+                <div className="text-xs text-slate-500 mt-1">PCM · Untimed · Solutions on</div>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   applyPreset({
-                    label: "Mathematics Timed Practice",
-                    subjects: ["Mathematics"],
-                    difficulties: ["Medium", "Hard"],
+                    label: "Mechanics Drill (15Q)",
+                    subjects: ["Physics"],
+                    chapters: [
+                      "Units and Dimensions",
+                      "Kinematics",
+                      "Laws of Motion",
+                      "Work, Energy and Power",
+                      "Rotational Motion",
+                      "Gravitation",
+                      "Properties of Matter & Fluids",
+                    ],
+                    difficulties: ["Easy", "Medium", "Hard"],
                     types: ["MCQ", "NUMERICAL"],
                     num: 15,
                     time: 30,
                     neg: 1,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Math Timed Drill (15Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">Math · 30 min · Med/Hard</div>
+                <div className="font-bold text-sm text-[#14141F]">Mechanics Unit (15Q)</div>
+                <div className="text-xs text-slate-500 mt-1">Physics · 30 min</div>
               </button>
               <button
                 type="button"
@@ -312,10 +368,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     neg: 0,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Numerical Only (15Q)</div>
-                <div className="text-xs text-slate-500 mt-0.5">Integer/Decimal · Untimed</div>
+                <div className="font-bold text-sm text-[#14141F]">Numerical Only (15Q)</div>
+                <div className="text-xs text-slate-500 mt-1">Integer/Decimal · Untimed</div>
               </button>
               <button
                 type="button"
@@ -331,27 +387,28 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     bookmarked: true,
                   })
                 }
-                className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all"
+                className="text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all"
               >
-                <div className="font-semibold text-sm text-slate-900">Bookmarked Revision</div>
-                <div className="text-xs text-slate-500 mt-0.5">Review saved questions</div>
+                <div className="font-bold text-sm text-[#14141F]">Bookmarked Revision</div>
+                <div className="text-xs text-slate-500 mt-1">Review saved questions</div>
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Main Customizer Form */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Sliders className="w-4 h-4 text-indigo-600" />
-            Customize Every Parameter
+      {/* Main Customizer Form with Generous Spacing */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+        <div className="lg:col-span-8 space-y-7 bg-white/95 rounded-3xl border border-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(20,20,31,0.04)]">
+          <div className="flex items-center gap-2.5 text-base font-bold text-[#14141F]">
+            <Sliders className="w-4 h-4 text-[#6E45FF]" />
+            Customize Syllabus, Difficulty & Chapters
           </div>
 
+          {/* Title */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Session Title (Optional)
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Session Name (Optional)
             </label>
             <input
               type="text"
@@ -359,19 +416,19 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
                 isMock
-                  ? "e.g. Evening Full Syllabus Mock #1"
-                  : "e.g. Electrostatics & Calculus Practice"
+                  ? "e.g. Organic + Calculus Mock Test #1"
+                  : "e.g. Electrostatics & Trigonometry Practice"
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#6E45FF]/30 focus:border-[#6E45FF]"
             />
           </div>
 
-          {/* Subjects */}
+          {/* Step 1: Subjects */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-2">
-              Subjects (Select 1 or more)
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              1. Select Subjects
             </label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               {ALL_SUBJECTS.map((s) => {
                 const selected = subjects.includes(s);
                 return (
@@ -381,34 +438,198 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                     onClick={() => {
                       toggleItem(subjects, s, (next) => {
                         setSubjects(next);
-                        // prune chapters of deselected subject
                         const valid = new Set(
                           next.flatMap((sub) => meta?.chaptersBySubject[sub] ?? [])
                         );
                         setChapters((prev) => prev.filter((c) => valid.has(c)));
                       });
                     }}
-                    className={`px-3 py-2.5 rounded-xl border text-sm font-semibold flex items-center justify-between transition-all ${
+                    className={`px-4 py-3.5 rounded-2xl border text-sm font-bold flex items-center justify-between transition-all ${
                       selected
-                        ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                        ? "border-[#14141F] bg-[#14141F] text-white shadow-sm"
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     <span>{s}</span>
-                    <span className="text-xs opacity-75">{meta?.bySubject[s] ?? 0}</span>
+                    <span className={`text-xs ${selected ? "text-rose-200" : "text-slate-400"}`}>
+                      {meta?.bySubject[s] ?? 0} Q
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Difficulty & Question Types */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-2">
-                Difficulty Level
+          {/* Step 2: Main Sub-Units (Organic, Inorganic, Physical, Mechanics, Trigonometry, Calculus, etc.) */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#FF8259]" />
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  2. Select Main Units (1-Click Branch Filter)
+                </label>
+              </div>
+              {chapters.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setChapters([])}
+                  className="text-xs font-semibold text-[#6E45FF] hover:underline"
+                >
+                  Clear Unit Filter (Use All Chapters)
+                </button>
+              ) : (
+                <span className="text-xs text-slate-400">
+                  All units included · Click any unit to focus
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {subjects.map((subj) => {
+                const subjUnits = unitsWithExtraChapters.filter((u) => u.subject === subj);
+                return (
+                  <div
+                    key={subj}
+                    className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-4 space-y-2.5"
+                  >
+                    <div className="text-xs font-bold text-[#14141F]">{subj} Units</div>
+                    <div className="flex flex-wrap gap-2.5">
+                      {subjUnits.map((unit) => {
+                        const selectedCount = unit.chapters.filter((c) =>
+                          chapters.includes(c)
+                        ).length;
+                        const allSelected =
+                          unit.chapters.length > 0 && selectedCount === unit.chapters.length;
+                        const partial = selectedCount > 0 && !allSelected;
+
+                        return (
+                          <button
+                            key={unit.id}
+                            type="button"
+                            onClick={() => toggleUnit(unit)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 ${
+                              allSelected
+                                ? "bg-[#6E45FF] text-white border-[#6E45FF] shadow-sm"
+                                : partial
+                                ? "bg-indigo-50 text-[#6E45FF] border-indigo-300"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                            }`}
+                          >
+                            {allSelected && <Check className="w-3.5 h-3.5" />}
+                            <span>{unit.name}</span>
+                            <span
+                              className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                                allSelected
+                                  ? "bg-white/20 text-white"
+                                  : "bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {partial
+                                ? `${selectedCount}/${unit.chapters.length}`
+                                : `${unit.chapters.length} ch`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 3: Scrollable Specific Chapters / Topics */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                3. Specific Chapters / Topics (Scrollable){" "}
+                <span className="text-[#6E45FF] normal-case ml-1">
+                  {chapters.length === 0
+                    ? "· All Chapters Active"
+                    : `· ${chapters.length} Selected`}
+                </span>
               </label>
-              <div className="flex flex-wrap gap-2">
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={chapterSearch}
+                  onChange={(e) => setChapterSearch(e.target.value)}
+                  placeholder="Filter chapter or unit..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#6E45FF]/30"
+                />
+              </div>
+            </div>
+
+            <div className="h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-5">
+              {unitsWithExtraChapters.map((unit) => {
+                const visibleChaps = unit.chapters.filter(
+                  (c) =>
+                    !searchTerm ||
+                    c.toLowerCase().includes(searchTerm) ||
+                    unit.name.toLowerCase().includes(searchTerm) ||
+                    unit.subject.toLowerCase().includes(searchTerm)
+                );
+                if (visibleChaps.length === 0) return null;
+
+                return (
+                  <div key={unit.id} className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">
+                      <span>
+                        {unit.subject} · {unit.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleUnit(unit)}
+                        className="text-[#6E45FF] hover:underline normal-case font-semibold"
+                      >
+                        {unit.chapters.every((c) => chapters.includes(c))
+                          ? "Deselect unit"
+                          : "Select unit"}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {visibleChaps.map((chap) => {
+                        const selected = chapters.includes(chap);
+                        return (
+                          <button
+                            key={`${unit.subject}-${chap}`}
+                            type="button"
+                            onClick={() => toggleItem(chapters, chap, setChapters, false)}
+                            className={`px-3.5 py-2.5 rounded-xl text-left text-xs font-medium border flex items-center justify-between gap-2 transition-all ${
+                              selected
+                                ? "bg-indigo-50/90 text-[#14141F] border-[#6E45FF] font-semibold"
+                                : "bg-white text-slate-700 border-slate-200/90 hover:border-slate-300"
+                            }`}
+                          >
+                            <span className="truncate">{chap}</span>
+                            <span
+                              className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                                selected
+                                  ? "bg-[#6E45FF] border-[#6E45FF] text-white"
+                                  : "border-slate-300 bg-white"
+                              }`}
+                            >
+                              {selected && <Check className="w-3 h-3" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 4: Difficulty & Format */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                4. Difficulty Level
+              </label>
+              <div className="flex flex-wrap gap-2.5">
                 {ALL_DIFFICULTIES.map((d) => {
                   const active = difficulties.includes(d);
                   return (
@@ -416,9 +637,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       key={d}
                       type="button"
                       onClick={() => toggleItem(difficulties, d, setDifficulties)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
                         active
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                          ? "border-[#14141F] bg-[#14141F] text-white"
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
@@ -431,10 +652,10 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-2">
-                Question Format
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                5. Question Format
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {ALL_TYPES.map((t) => {
                   const active = questionTypes.includes(t);
                   return (
@@ -442,14 +663,14 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       key={t}
                       type="button"
                       onClick={() => toggleItem(questionTypes, t, setQuestionTypes)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
                         active
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                          ? "border-[#14141F] bg-[#14141F] text-white"
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5" />}
-                      {t === "MCQ" ? "Single Choice MCQ" : "Numerical Value"} ({meta?.byType[t] ?? 0})
+                      {t === "MCQ" ? "MCQ" : "Numerical"} ({meta?.byType[t] ?? 0})
                     </button>
                   );
                 })}
@@ -457,65 +678,27 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </div>
           </div>
 
-          {/* Chapters Selector */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-slate-700">
-                Chapter Filter ({chapters.length === 0 ? "All Chapters Selected" : `${chapters.length} selected`})
-              </label>
-              {chapters.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setChapters([])}
-                  className="text-xs font-medium text-indigo-600 hover:underline"
-                >
-                  Reset to All Chapters
-                </button>
-              )}
-            </div>
-            <div className="max-h-48 overflow-y-auto p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap gap-2">
-              {availableChapters.map(({ subject, chapter }) => {
-                const selected = chapters.includes(chapter);
-                return (
-                  <button
-                    key={`${subject}-${chapter}`}
-                    type="button"
-                    onClick={() => toggleItem(chapters, chapter, setChapters, false)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                      selected
-                        ? "bg-indigo-600 text-white border-indigo-600"
-                        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    <span className="opacity-65 mr-1">{subject[0]}:</span>
-                    {chapter}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Smart Toggles */}
-          <div className="flex flex-wrap gap-4 pt-1">
+          {/* Smart Options */}
+          <div className="flex flex-wrap gap-5 pt-2 border-t border-slate-100">
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyBookmarked}
                 onChange={(e) => setOnlyBookmarked(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-slate-300 text-[#6E45FF] focus:ring-[#6E45FF]"
               />
               <Bookmark className="w-3.5 h-3.5 text-amber-500" />
-              Only Bookmarked Questions
+              Only Bookmarked
             </label>
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyUnattempted}
                 onChange={(e) => setOnlyUnattempted(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-slate-300 text-[#6E45FF] focus:ring-[#6E45FF]"
               />
-              <Filter className="w-3.5 h-3.5 text-indigo-500" />
-              Only Unattempted Questions
+              <Filter className="w-3.5 h-3.5 text-[#6E45FF]" />
+              Only Unattempted
             </label>
             <label className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 cursor-pointer">
               <input
@@ -525,20 +708,20 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              Auto-generate fresh variations (never repeat papers)
+              Auto-generate fresh variations (never repeat)
             </label>
           </div>
         </div>
 
         {/* Right Summary & Timing/Marking Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-5">
-          <div className="space-y-5">
-            <h2 className="text-sm font-bold text-slate-900">Count, Timer & Marking</h2>
+        <div className="lg:col-span-4 bg-white/95 rounded-3xl border border-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(20,20,31,0.04)] flex flex-col justify-between space-y-6 h-fit lg:sticky lg:top-24">
+          <div className="space-y-6">
+            <h2 className="text-base font-bold text-[#14141F]">Count, Timer & Marking</h2>
 
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+              <div className="flex justify-between text-xs font-semibold text-slate-700 mb-2">
                 <span>Number of Questions</span>
-                <span className="text-indigo-600">
+                <span className="text-[#6E45FF] font-bold">
                   {(autoGenerateFresh && !onlyBookmarked
                     ? numQuestions
                     : Math.min(numQuestions, Math.max(1, matchingCount || numQuestions)))}{" "}
@@ -548,44 +731,48 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               <input
                 type="range"
                 min={1}
-                max={autoGenerateFresh && !onlyBookmarked ? Math.max(90, matchingCount) : Math.max(1, matchingCount || 90)}
+                max={
+                  autoGenerateFresh && !onlyBookmarked
+                    ? Math.max(90, matchingCount)
+                    : Math.max(1, matchingCount || 90)
+                }
                 value={
                   autoGenerateFresh && !onlyBookmarked
                     ? Math.min(numQuestions, Math.max(90, matchingCount))
                     : Math.min(numQuestions, Math.max(1, matchingCount || 90))
                 }
                 onChange={(e) => setNumQuestions(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#6E45FF]"
               />
-              <div className="flex justify-between items-center mt-2 gap-2">
+              <div className="flex justify-between items-center mt-3 gap-2">
                 <input
                   type="number"
                   min={1}
                   max={120}
                   value={numQuestions}
                   onChange={(e) => setNumQuestions(Math.max(1, Number(e.target.value)))}
-                  className="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                  className="w-24 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
                 <span className="text-xs text-slate-500">
                   {autoGenerateFresh
-                    ? `Fresh variations auto-added (${matchingCount} in bank)`
+                    ? `Fresh variations on (${matchingCount} in bank)`
                     : `Max available: ${matchingCount}`}
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-2">
                 Time Limit (Minutes) {mode === "PRACTICE" && "· 0 = Untimed"}
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min={isMock ? 1 : 0}
                   max={360}
                   value={timeLimitMinutes}
                   onChange={(e) => setTimeLimitMinutes(Math.max(0, Number(e.target.value)))}
-                  className="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                  className="w-24 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {(isMock ? [30, 60, 120, 180] : [0, 15, 30, 60]).map((mins) => (
@@ -593,9 +780,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                       key={mins}
                       type="button"
                       onClick={() => setTimeLimitMinutes(mins)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
                         timeLimitMinutes === mins
-                          ? "bg-indigo-600 text-white border-indigo-600"
+                          ? "bg-[#14141F] text-white border-[#14141F]"
                           : "border-slate-200 text-slate-600 hover:bg-slate-50"
                       }`}
                     >
@@ -606,9 +793,9 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Correct (+ Marks)
                 </label>
                 <input
@@ -617,11 +804,11 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   max={10}
                   value={positiveMarks}
                   onChange={(e) => setPositiveMarks(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Wrong (- Marks)
                 </label>
                 <input
@@ -631,21 +818,27 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   step={0.5}
                   value={negativeMarks}
                   onChange={(e) => setNegativeMarks(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
                 />
               </div>
             </div>
 
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5 text-slate-600">
+            <div className="rounded-2xl bg-rose-50/50 border border-rose-100 p-4 text-xs space-y-2 text-slate-600">
               <div className="flex justify-between">
                 <span>Mode:</span>
-                <span className="font-semibold text-slate-900">
+                <span className="font-bold text-[#14141F]">
                   {isMock ? "NTA Mock Test" : "Practice Mode"}
                 </span>
               </div>
               <div className="flex justify-between">
+                <span>Chapters Scope:</span>
+                <span className="font-bold text-[#14141F]">
+                  {chapters.length === 0 ? "All Chapters" : `${chapters.length} Selected`}
+                </span>
+              </div>
+              <div className="flex justify-between">
                 <span>Max Marks:</span>
-                <span className="font-semibold text-slate-900">
+                <span className="font-bold text-[#14141F]">
                   {(autoGenerateFresh && !onlyBookmarked
                     ? numQuestions
                     : Math.min(numQuestions, matchingCount || numQuestions)) * positiveMarks}
@@ -653,7 +846,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
               <div className="flex justify-between">
                 <span>Solutions:</span>
-                <span className="font-semibold text-emerald-700">
+                <span className="font-bold text-emerald-700">
                   {isMock ? "After Submit" : "Instant Per Question"}
                 </span>
               </div>
@@ -662,7 +855,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
           <div className="space-y-3">
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
                 {error}
               </div>
             )}

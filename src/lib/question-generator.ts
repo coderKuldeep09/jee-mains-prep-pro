@@ -602,6 +602,65 @@ const CHEMISTRY_TEMPLATES: TemplateFn[] = [
       source: "JEE Dynamic Variation",
     };
   },
+  // 9. Inorganic: Coordination spin-only magnetic moment
+  () => {
+    const cases = [
+      { complex: "[\\text{Fe(CN)}_6]^{3-}", n: 1, bm: "1.73" },
+      { complex: "[\\text{FeF}_6]^{3-}", n: 5, bm: "5.92" },
+      { complex: "[\\text{Cr(NH}_3)_6]^{3+}", n: 3, bm: "3.87" },
+      { complex: "[\\text{Ni(H}_2\\text{O)}_6]^{2+}", n: 2, bm: "2.83" },
+      { complex: "[\\text{CoF}_6]^{3-}", n: 4, bm: "4.90" },
+    ];
+    const chosen = pick(cases);
+    const mcq = buildUniqueMcq(`$${chosen.bm}\\text{ BM}$`, [
+      "$0\\text{ BM}$",
+      "$1.73\\text{ BM}$",
+      "$2.83\\text{ BM}$",
+      "$3.87\\text{ BM}$",
+      "$4.90\\text{ BM}$",
+      "$5.92\\text{ BM}$",
+    ])!;
+    return {
+      subject: "Chemistry",
+      chapter: "Coordination Compounds",
+      topic: "Magnetic Moment",
+      difficulty: "Medium",
+      type: "MCQ",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `What is the spin-only magnetic moment of the coordination complex $${chosen.complex}$?`,
+      options: mcq.options,
+      correct_answer: mcq.correctIndex,
+      formula_hint: "$\\mu = \\sqrt{n(n+2)}\\text{ BM}$",
+      solution_steps:
+        `1. Determine the $d$-electron count and ligand field strength for $${chosen.complex}$.\n` +
+        `2. Number of unpaired electrons $n = ${chosen.n}$.\n` +
+        `3. $\\mu = \\sqrt{${chosen.n}(${chosen.n} + 2)} = ${chosen.bm}\\text{ BM}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 10. Organic: Degree of unsaturation (DBE)
+  () => {
+    const c = randInt(4, 8);
+    const dbe = randInt(1, 4);
+    const h = 2 * c + 2 - 2 * dbe;
+    return {
+      subject: "Chemistry",
+      chapter: "General Organic Chemistry (GOC)",
+      topic: "Degree of Unsaturation",
+      difficulty: "Easy",
+      type: "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `Calculate the Degree of Unsaturation (Double Bond Equivalent) for a hydrocarbon with molecular formula $\\text{C}_{${c}}\\text{H}_{${h}}$.`,
+      options: null,
+      correct_answer: String(dbe),
+      formula_hint: "$\\text{DBE} = C + 1 - \\frac{H}{2}$",
+      solution_steps:
+        `1. $\\text{DBE} = ${c} + 1 - \\frac{${h}}{2} = ${c + 1} - ${h / 2} = ${dbe}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
 ];
 
 const MATH_TEMPLATES: TemplateFn[] = [
@@ -879,6 +938,59 @@ const MATH_TEMPLATES: TemplateFn[] = [
       source: "JEE Dynamic Variation",
     };
   },
+  // 11. Trigonometry: k * sin(theta)cos(theta)
+  () => {
+    const k = pick([4, 8, 12, 16, 20, 24, 28, 32]);
+    const angle = pick([15, 75]);
+    const val = k / 4; // k * sin(15)*cos(15) = (k/2)*sin(30) = k/4
+    return {
+      subject: "Mathematics",
+      chapter: "Trigonometry",
+      topic: "Multiple Angles",
+      difficulty: "Easy",
+      type: "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `Find the exact value of $${k}\\sin ${angle}^\\circ \\cos ${angle}^\\circ$.`,
+      options: null,
+      correct_answer: String(val),
+      formula_hint: "$2\\sin\\theta\\cos\\theta = \\sin 2\\theta$",
+      solution_steps:
+        `1. $${k}\\sin ${angle}^\\circ \\cos ${angle}^\\circ = \\frac{${k}}{2}\\sin(${2 * angle}^\\circ)$.\n` +
+        `2. Since $\\sin ${2 * angle}^\\circ = \\frac{1}{2}$, the value is $\\frac{${k}}{4} = ${val}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 12. Trigonometry: k * (sin^2(theta) + cos^2(theta)) + m * sec^2 - tan^2
+  () => {
+    const a = randInt(2, 9);
+    const b = randInt(2, 9);
+    const angle = pick([17, 23, 35, 42, 55, 68]);
+    const val = a + b;
+    const mcq = buildUniqueMcq(`$${val}$`, [
+      `$${a - b === 0 ? a + 1 : Math.abs(a - b)}$`,
+      `$${a * b}$`,
+      `$${val + 2}$`,
+      `$${val - 1}$`,
+    ])!;
+    return {
+      subject: "Mathematics",
+      chapter: "Trigonometry",
+      topic: "Trigonometric Identities",
+      difficulty: "Medium",
+      type: "MCQ",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `Evaluate $${a}(\\sin^2 ${angle}^\\circ + \\cos^2 ${angle}^\\circ) + ${b}(\\sec^2 ${angle}^\\circ - \\tan^2 ${angle}^\\circ)$.`,
+      options: mcq.options,
+      correct_answer: mcq.correctIndex,
+      formula_hint: "$\\sin^2\\theta + \\cos^2\\theta = 1$ and $\\sec^2\\theta - \\tan^2\\theta = 1$",
+      solution_steps:
+        `1. Since $\\sin^2\\theta + \\cos^2\\theta = 1$ and $\\sec^2\\theta - \\tan^2\\theta = 1$ for all valid $\\theta$:\n` +
+        `2. Value $= ${a}(1) + ${b}(1) = ${val}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
 ];
 
 const TEMPLATES_BY_SUBJECT: Record<Subject, TemplateFn[]> = {
@@ -903,8 +1015,9 @@ export function generateDynamicQuestions(params: {
     const templates = TEMPLATES_BY_SUBJECT[subj];
     let attempts = 0;
     let added = 0;
+    const maxAttempts = Math.max(400, needed * 60);
 
-    while (added < needed && attempts < needed * 25) {
+    while (added < needed && attempts < maxAttempts) {
       attempts++;
       const q = pick(templates)();
       if (!params.difficulties.includes(q.difficulty)) continue;
