@@ -338,11 +338,15 @@ export async function POST(req: Request) {
         ? [...selected].sort((a, b) => subjectOrder[a.subject] - subjectOrder[b.subject])
         : shuffleArray(selected);
 
+    const actualSubjects = (["Physics", "Chemistry", "Mathematics"] as Subject[]).filter((s) =>
+      orderedQuestions.some((q) => q.subject === s)
+    );
+
     const defaultTitle =
       cfg.title && cfg.title.length > 0
         ? cfg.title
         : `${cfg.mode === "MOCK" ? "Mock Test" : "Practice"} · ${
-            cfg.subjects.length === 3 ? "PCM" : cfg.subjects.join(", ")
+            actualSubjects.length === 3 ? "PCM" : actualSubjects.join(", ")
           } (${orderedQuestions.length}Q)`;
 
     const timeLimitSec = Math.round(cfg.timeLimitMinutes * 60);
@@ -360,7 +364,7 @@ export async function POST(req: Request) {
           user.id,
           cfg.mode,
           defaultTitle,
-          JSON.stringify(cfg.subjects),
+          JSON.stringify(actualSubjects),
           JSON.stringify(cfg.difficulties),
           JSON.stringify(cfg.chapters),
           JSON.stringify(cfg.questionTypes),

@@ -577,6 +577,10 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     session.time_limit_sec > 0 ? Math.max(0, session.time_limit_sec - elapsedSec) : null;
   const isLowTime = remainingSec !== null && remainingSec <= 300;
 
+  const presentSubjects = (["Physics", "Chemistry", "Mathematics"] as Subject[]).filter((s) =>
+    attempts.some((a) => a.question?.subject === s)
+  );
+
   const visibleIndices = attempts
     .map((a, idx) => ({ a, idx }))
     .filter(({ a }) => subjectFilter === "All" || a.question?.subject === subjectFilter);
@@ -635,10 +639,11 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
         </div>
       </div>
 
-      {/* Subject Tabs (for Mock / multi-subject sessions) */}
-      {session.subjects.length > 1 && (
+      {/* Subject Tabs (only for subjects present in this test) */}
+      {presentSubjects.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {["All", ...session.subjects].map((subj) => (
+          {(presentSubjects.length > 1 ? ["All", ...presentSubjects] : presentSubjects).map(
+            (subj) => (
             <button
               key={subj}
               type="button"
@@ -657,7 +662,8 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
             >
               {subj}
             </button>
-          ))}
+          )
+          )}
         </div>
       )}
 

@@ -143,7 +143,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
         body: JSON.stringify({
           mode,
           title: title.trim() || undefined,
-          subjects,
+          subjects: activeSubjects,
           difficulties,
           chapters,
           questionTypes,
@@ -171,6 +171,16 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
 
   const matchingCount = meta?.matchingCount ?? 0;
   const searchTerm = chapterSearch.trim().toLowerCase();
+
+  const activeSubjects = useMemo(() => {
+    if (chapters.length === 0) return subjects;
+    const matched = subjects.filter((s) =>
+      unitsWithExtraChapters.some(
+        (u) => u.subject === s && u.chapters.some((c) => chapters.includes(c))
+      )
+    );
+    return matched.length > 0 ? matched : subjects;
+  }, [chapters, subjects, unitsWithExtraChapters]);
 
   return (
     <div className="space-y-8">
@@ -828,6 +838,12 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                 <span>Mode:</span>
                 <span className="font-bold text-[#14141F]">
                   {isMock ? "NTA Mock Test" : "Practice Mode"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Subjects:</span>
+                <span className="font-bold text-[#14141F]">
+                  {activeSubjects.join(", ")}
                 </span>
               </div>
               <div className="flex justify-between">
