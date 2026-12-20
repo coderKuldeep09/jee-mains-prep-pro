@@ -15,14 +15,24 @@ export async function GET(req: Request) {
   const typesParam = url.searchParams.get("types");
 
   const allRows = await db.queryAll<{
+    id: number;
     subject: string;
     chapter: string;
     difficulty: string;
     type: string;
   }>(
-    "SELECT subject, chapter, difficulty, type FROM questions WHERE created_by IS NULL OR created_by = ?",
+    "SELECT id, subject, chapter, difficulty, type FROM questions WHERE created_by IS NULL OR created_by = ?",
     [user?.id ?? -1]
   );
+
+  const seenRows = await db.queryAll<{ question_id: number }>(
+    `SELECT DISTINCT sa.question_id
+     FROM session_attempts sa
+     JOIN test_sessions ts ON ts.id = sa.session_id
+     WHERE ts.user_id = ?`,
+    [user?.id ?? -1]
+  );
+  const seenSet = new Set(seenRows.map((r) => Number(r.question_id)));
 
   const chaptersBySubject: Record<string, string[]> = {
     Physics: [],
@@ -56,17 +66,20 @@ export async function GET(req: Request) {
   const chapFilter = chaptersParam ? chaptersParam.split(",").filter(Boolean) : [];
   const typeFilter = typesParam ? typesParam.split(",").filter(Boolean) : [];
 
-  const matchingCount = allRows.filter((r) => {
+  const matchingRows = allRows.filter((r) => {
     if (subjectsFilter.length > 0 && !subjectsFilter.includes(r.subject)) return false;
     if (diffFilter.length > 0 && !diffFilter.includes(r.difficulty)) return false;
     if (chapFilter.length > 0 && !chapFilter.includes(r.chapter)) return false;
     if (typeFilter.length > 0 && !typeFilter.includes(r.type)) return false;
     return true;
-  }).length;
+  });
+
+  const unseenMatchingCount = matchingRows.filter((r) => !seenSet.has(r.id)).length;
 
   return NextResponse.json({
     totalQuestions: allRows.length,
-    matchingCount,
+    matchingCount: matchingRows.length,
+    unseenMatchingCount,
     chaptersBySubject,
     bySubject,
     byDifficulty,

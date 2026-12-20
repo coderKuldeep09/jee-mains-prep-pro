@@ -4,6 +4,8 @@ import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import type { RawQuestionRow } from "@/lib/evaluator";
+import { generateDynamicQuestions } from "@/lib/question-generator";
+import type { Subject } from "@/types";
 
 const CreateSessionSchema = z.object({
   mode: z.enum(["PRACTICE", "MOCK"]),
@@ -22,6 +24,7 @@ const CreateSessionSchema = z.object({
   negativeMarks: z.number().min(0).max(10).default(1),
   onlyBookmarked: z.boolean().optional(),
   onlyUnattempted: z.boolean().optional(),
+  autoGenerateFresh: z.boolean().optional(),
 });
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -178,6 +181,101 @@ export async function POST(req: Request) {
       params
     );
 
+    // Count how many times the user has seen each question in prior sessions
+    const seenRows = await db.queryAll<{ question_id: number; times_seen: number | string }>(
+      `SELECT sa.question_id, COUNT(*) as times_seen
+       FROM session_attempts sa
+       JOIN test_sessions ts ON ts.id = sa.session_id
+       WHERE ts.user_id = ?
+       GROUP BY sa.question_id`,
+      [user.id]
+    );
+    const seenCountMap = new Map<number, number>();
+    for (const r of seenRows) {
+      seenCountMap.set(Number(r.question_id), Number(r.times_seen));
+    }
+
+    // Target per subject (balanced distribution)
+    const basePerSubj = Math.floor(cfg.numQuestions / cfg.subjects.length);
+    const remainder = cfg.numQuestions % cfg.subjects.length;
+    const targetPerSubj: Record<Subject, number> = {
+      Physics: 0,
+      Chemistry: 0,
+      Mathematics: 0,
+    };
+    cfg.subjects.forEach((s, idx) => {
+      targetPerSubj[s] = basePerSubj + (idx < remainder ? 1 : 0);
+    });
+
+    // Determine how many UNSEEN questions exist per subject, and auto-generate fresh ones if enabled
+    const shouldAutoGenerate = cfg.autoGenerateFresh !== false && !cfg.onlyBookmarked;
+    const neededGenBySubject: Partial<Record<Subject, number>> = {};
+
+    if (shouldAutoGenerate) {
+      for (const s of cfg.subjects) {
+        const unseenInSubj = candidateRows.filter(
+          (q) => q.subject === s && (seenCountMap.get(q.id) ?? 0) === 0
+        ).length;
+        const deficit = targetPerSubj[s] - unseenInSubj;
+        if (deficit > 0) {
+          neededGenBySubject[s] = deficit;
+        }
+      }
+
+      const totalDeficit = Object.values(neededGenBySubject).reduce((a, b) => a + (b ?? 0), 0);
+      if (totalDeficit > 0) {
+        const existingTextRows = await db.queryAll<{ question_text: string }>(
+          "SELECT question_text FROM questions"
+        );
+        const existingTexts = new Set(existingTextRows.map((r) => r.question_text));
+        const freshQuestions = generateDynamicQuestions({
+          subjects: cfg.subjects,
+          difficulties: cfg.difficulties,
+          questionTypes: cfg.questionTypes,
+          chapters: cfg.chapters,
+          existingTexts,
+          neededCountBySubject: neededGenBySubject,
+        });
+
+        if (freshQuestions.length > 0) {
+          const nowGen = new Date().toISOString();
+          await db.transaction(async (tx) => {
+            for (const fq of freshQuestions) {
+              const newId = await tx.insertAndGetId(
+                `INSERT INTO questions (
+                  subject, chapter, topic, difficulty, type, year, shift,
+                  question_text, options_json, correct_answer, solution_steps, formula_hint, source, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                  fq.subject,
+                  fq.chapter,
+                  fq.topic,
+                  fq.difficulty,
+                  fq.type,
+                  fq.year,
+                  fq.shift,
+                  fq.question_text,
+                  fq.options ? JSON.stringify(fq.options) : null,
+                  fq.correct_answer,
+                  fq.solution_steps,
+                  fq.formula_hint,
+                  fq.source ?? "JEE Dynamic Variation",
+                  nowGen,
+                ]
+              );
+              const insertedRow = await tx.queryOne<RawQuestionRow>(
+                "SELECT * FROM questions WHERE id = ?",
+                [newId]
+              );
+              if (insertedRow) {
+                candidateRows.push(insertedRow);
+              }
+            }
+          });
+        }
+      }
+    }
+
     if (candidateRows.length === 0) {
       return NextResponse.json(
         { error: "No questions match your selected filters. Try broadening your selection." },
@@ -185,27 +283,29 @@ export async function POST(req: Request) {
       );
     }
 
-    const targetCount = Math.min(cfg.numQuestions, candidateRows.length);
-
-    const bySubject = new Map<string, RawQuestionRow[]>();
-    for (const s of cfg.subjects) {
-      bySubject.set(s, shuffleArray(candidateRows.filter((q) => q.subject === s)));
+    // Sort each subject pool by times_seen ASC (randomizing within same seen count)
+    function sortByLeastSeen(pool: RawQuestionRow[]): RawQuestionRow[] {
+      const shuffled = shuffleArray(pool);
+      return shuffled.sort(
+        (a, b) => (seenCountMap.get(a.id) ?? 0) - (seenCountMap.get(b.id) ?? 0)
+      );
     }
 
+    const targetCount = Math.min(cfg.numQuestions, candidateRows.length);
     const selected: RawQuestionRow[] = [];
     const selectedIds = new Set<number>();
-    const perSubj = Math.floor(targetCount / cfg.subjects.length);
 
     for (const s of cfg.subjects) {
-      const pool = bySubject.get(s) ?? [];
-      for (const q of pool.slice(0, perSubj)) {
+      const pool = sortByLeastSeen(candidateRows.filter((q) => q.subject === s));
+      for (const q of pool.slice(0, targetPerSubj[s])) {
+        if (selected.length >= targetCount) break;
         selected.push(q);
         selectedIds.add(q.id);
       }
     }
 
     if (selected.length < targetCount) {
-      const remainingPool = shuffleArray(candidateRows.filter((q) => !selectedIds.has(q.id)));
+      const remainingPool = sortByLeastSeen(candidateRows.filter((q) => !selectedIds.has(q.id)));
       for (const q of remainingPool) {
         if (selected.length >= targetCount) break;
         selected.push(q);
