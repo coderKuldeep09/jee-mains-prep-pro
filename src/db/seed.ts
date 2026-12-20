@@ -5,6 +5,8 @@ import { PHYSICS_QUESTIONS } from "./questions-physics";
 import { CHEMISTRY_QUESTIONS } from "./questions-chemistry";
 import { MATH_QUESTIONS } from "./questions-math";
 import { JEE_2025_JAN22_S1_QUESTIONS } from "./questions-2025-jan22-s1";
+import { JEE_2025_MORE_QUESTIONS } from "./questions-2025-more";
+import { upsertQuestionsBatch } from "@/lib/question-dedupe";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -31,47 +33,21 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
   const db = await getDb();
   const now = new Date().toISOString();
 
-  const existingRows = await db.queryAll<{ question_text: string }>(
-    "SELECT question_text FROM questions"
-  );
-  const existingSet = new Set(existingRows.map((r) => r.question_text));
-
   const allQuestions = [
     ...PHYSICS_QUESTIONS,
     ...CHEMISTRY_QUESTIONS,
     ...MATH_QUESTIONS,
     ...JEE_2025_JAN22_S1_QUESTIONS,
+    ...JEE_2025_MORE_QUESTIONS,
   ];
-  const missingQuestions = allQuestions.filter((q) => !existingSet.has(q.question_text));
 
-  if (missingQuestions.length > 0) {
-    await db.transaction(async (tx) => {
-      for (const q of missingQuestions) {
-        await tx.execute(
-          `INSERT INTO questions (
-            subject, chapter, topic, difficulty, type, year, shift,
-            question_text, options_json, correct_answer, solution_steps, formula_hint, source, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            q.subject,
-            q.chapter,
-            q.topic,
-            q.difficulty,
-            q.type,
-            q.year,
-            q.shift,
-            q.question_text,
-            q.options ? JSON.stringify(q.options) : null,
-            q.correct_answer,
-            q.solution_steps,
-            q.formula_hint,
-            q.source ?? "JEE Main PYQ Bank",
-            now,
-          ]
-        );
-      }
-    });
-  }
+  // Replace existing matching questions and remove any duplicate rows so DB stays clean.
+  await upsertQuestionsBatch(db, allQuestions, {
+    replaceExisting: true,
+    createdBy: null,
+    defaultSource: "JEE Main PYQ Bank",
+    dedupeTableFirst: true,
+  });
 
   const pCountRow = await db.queryOne<{ c: number | string }>(
     "SELECT COUNT(*) as c FROM pyq_papers"

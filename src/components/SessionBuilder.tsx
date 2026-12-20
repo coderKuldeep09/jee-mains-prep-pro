@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Sliders,
@@ -211,10 +212,18 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               </div>
             </div>
 
-            <div className="bg-white border border-rose-100 rounded-2xl px-6 py-3 text-center shrink-0 shadow-sm">
-              <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5">
-                Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/archive"
+                className="px-4 py-3 rounded-2xl bg-[#14141F] hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                All 173 Shift PDFs (2002–2025) CBT →
+              </Link>
+              <div className="bg-white border border-rose-100 rounded-2xl px-6 py-3 text-center shadow-sm">
+                <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5">
+                  Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
+                </div>
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import { mapQuestionRow, type RawQuestionRow } from "@/lib/evaluator";
+import { normalizeQuestionText, upsertQuestionsBatch } from "@/lib/question-dedupe";
 
 const CreateQuestionSchema = z.object({
   subject: z.enum(["Physics", "Chemistry", "Mathematics"]),
@@ -89,37 +90,55 @@ export async function POST(req: Request) {
     }
 
     const db = await getDb();
-    const now = new Date().toISOString();
-    const insertedId = await db.insertAndGetId(
-      `INSERT INTO questions (
-        subject, chapter, topic, difficulty, type, year, shift,
-        question_text, options_json, correct_answer, solution_steps, formula_hint, source, created_by, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    const replaceExisting = body?.replaceExisting !== false;
+
+    const existingRows = await db.queryAll<{ id: number; question_text: string }>(
+      "SELECT id, question_text FROM questions WHERE created_by IS NULL OR created_by = ? ORDER BY id ASC",
+      [user.id]
+    );
+    const key = normalizeQuestionText(q.question_text);
+    const matched = existingRows.find((r) => normalizeQuestionText(r.question_text) === key);
+
+    const summary = await upsertQuestionsBatch(
+      db,
       [
-        q.subject,
-        q.chapter,
-        q.topic,
-        q.difficulty,
-        q.type,
-        q.year ?? null,
-        q.shift ?? null,
-        q.question_text,
-        q.type === "MCQ" && q.options ? JSON.stringify(q.options) : null,
-        q.correct_answer,
-        q.solution_steps,
-        q.formula_hint ?? null,
-        "User Custom Question",
-        user.id,
-        now,
-      ]
+        {
+          subject: q.subject,
+          chapter: q.chapter,
+          topic: q.topic,
+          difficulty: q.difficulty,
+          type: q.type,
+          year: q.year ?? null,
+          shift: q.shift ?? null,
+          question_text: q.question_text,
+          options: q.type === "MCQ" && q.options ? q.options : null,
+          correct_answer: q.correct_answer,
+          solution_steps: q.solution_steps,
+          formula_hint: q.formula_hint ?? null,
+          source: "User Custom Question",
+        },
+      ],
+      {
+        replaceExisting,
+        createdBy: user.id,
+        defaultSource: "User Custom Question",
+      }
     );
 
-    const inserted = (await db.queryOne<RawQuestionRow>(
-      "SELECT * FROM questions WHERE id = ?",
-      [insertedId]
-    ))!;
+    const saved = matched
+      ? (await db.queryOne<RawQuestionRow>("SELECT * FROM questions WHERE id = ?", [matched.id]))!
+      : (await db.queryOne<RawQuestionRow>(
+          "SELECT * FROM questions ORDER BY id DESC LIMIT 1"
+        ))!;
 
-    return NextResponse.json({ question: mapQuestionRow(inserted, false) }, { status: 201 });
+    return NextResponse.json(
+      {
+        question: mapQuestionRow(saved, false),
+        replaced: summary.updated > 0,
+        skipped: summary.skipped > 0,
+      },
+      { status: summary.inserted > 0 ? 201 : 200 }
+    );
   } catch (err) {
     console.error("Create question error:", err);
     return NextResponse.json({ error: "Failed to save question" }, { status: 500 });

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   FileText,
   ExternalLink,
@@ -11,6 +12,8 @@ import {
   Eye,
   X,
   Lightbulb,
+  Upload,
+  PlayCircle,
 } from "lucide-react";
 import { MathText } from "./MathText";
 import type { Difficulty, PyqPaper, Question, QuestionType, Subject } from "@/types";
@@ -57,6 +60,20 @@ export function ArchiveClient() {
   });
   const [savingQ, setSavingQ] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+
+  // Bulk Import Modal
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkJsonText, setBulkJsonText] = useState("");
+  const [bulkReplaceExisting, setBulkReplaceExisting] = useState(true);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkSummary, setBulkSummary] = useState<{
+    inserted: number;
+    updated: number;
+    skipped: number;
+    dedupedRemoved: number;
+    totalQuestionsInDb: number;
+  } | null>(null);
 
   const loadPapers = useCallback(async () => {
     const params = new URLSearchParams({
@@ -165,6 +182,42 @@ export function ArchiveClient() {
     }
   }
 
+  async function handleBulkImport(e: React.FormEvent) {
+    e.preventDefault();
+    setBulkError(null);
+    setBulkSummary(null);
+    setBulkLoading(true);
+    try {
+      const parsedJson = JSON.parse(bulkJsonText);
+      const questionsArray = Array.isArray(parsedJson) ? parsedJson : parsedJson?.questions;
+      if (!Array.isArray(questionsArray) || questionsArray.length === 0) {
+        setBulkError("Provide a non-empty JSON array of questions or { questions: [...] }.");
+        setBulkLoading(false);
+        return;
+      }
+      const res = await fetch("/api/questions/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questions: questionsArray,
+          replaceExisting: bulkReplaceExisting,
+          dedupeTableFirst: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBulkError(data.error || "Import failed");
+      } else {
+        setBulkSummary(data);
+        loadQuestions();
+      }
+    } catch (err) {
+      setBulkError(err instanceof Error ? `Invalid JSON: ${err.message}` : "Invalid JSON");
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Banner */}
@@ -247,14 +300,28 @@ export function ArchiveClient() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Add Custom Question
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setBulkError(null);
+              setBulkSummary(null);
+              setShowBulkModal(true);
+            }}
+            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <Upload className="w-4 h-4 text-indigo-600" />
+            Bulk Import JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Add Custom Question
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: 173 PYQ PDFs */}
@@ -319,21 +386,29 @@ export function ArchiveClient() {
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                  <Link
+                    href={`/papers/${p.id}`}
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                  >
+                    <PlayCircle className="w-3.5 h-3.5" />
+                    Solve CBT OMR
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setPreviewPaper(p)}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    Preview PDF
+                    Preview
                   </button>
                   <a
                     href={p.pdf_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    className="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center"
+                    title="Open Google Drive PDF"
                   >
-                    Open Drive <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </div>
@@ -523,6 +598,12 @@ export function ArchiveClient() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <Link
+                  href={`/papers/${previewPaper.id}`}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" /> Solve CBT OMR
+                </Link>
                 <a
                   href={previewPaper.pdf_url}
                   target="_blank"
@@ -754,6 +835,89 @@ export function ArchiveClient() {
                   className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold"
                 >
                   {savingQ ? "Saving..." : "Save Question"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk JSON Import Modal (With Deduplicate & Replace) */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Upload className="w-5 h-5 text-indigo-600" />
+                <h3 className="font-bold text-base text-slate-900">
+                  Bulk Import Questions (No Duplicates)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBulkModal(false)}
+                className="p-1 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600">
+              Paste a JSON array of questions (up to 500 per batch). Matching questions are
+              automatically replaced or skipped so duplicates are never added to the database.
+            </p>
+
+            {bulkError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                {bulkError}
+              </div>
+            )}
+
+            {bulkSummary && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1">
+                <div className="font-bold">Import Complete</div>
+                <div>
+                  Inserted: <strong>{bulkSummary.inserted}</strong> · Replaced:{" "}
+                  <strong>{bulkSummary.updated}</strong> · Skipped:{" "}
+                  <strong>{bulkSummary.skipped}</strong> · Total DB Questions:{" "}
+                  <strong>{bulkSummary.totalQuestionsInDb}</strong>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleBulkImport} className="space-y-3 text-xs">
+              <textarea
+                required
+                rows={9}
+                value={bulkJsonText}
+                onChange={(e) => setBulkJsonText(e.target.value)}
+                placeholder={`[\n  {\n    "subject": "Physics",\n    "chapter": "Electrostatics",\n    "topic": "Gauss Law",\n    "difficulty": "Medium",\n    "type": "MCQ",\n    "year": 2024,\n    "shift": "27 Jan Shift 1",\n    "question_text": "...",\n    "options": ["A", "B", "C", "D"],\n    "correct_answer": "0",\n    "solution_steps": "..."\n  }\n]`}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-[11px]"
+              />
+
+              <label className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkReplaceExisting}
+                  onChange={(e) => setBulkReplaceExisting(e.target.checked)}
+                />
+                Replace existing matching questions (uncheck to skip duplicates instead)
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkLoading}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-60"
+                >
+                  {bulkLoading ? "Importing..." : "Run Bulk Import"}
                 </button>
               </div>
             </form>
