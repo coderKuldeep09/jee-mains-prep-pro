@@ -24,6 +24,7 @@ import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
 interface MetaResponse {
   totalQuestions: number;
   year2025Count?: number;
+  byYear?: Array<{ year: number; count: number }>;
   matchingCount: number;
   unseenMatchingCount?: number;
   chaptersBySubject: Record<Subject, string[]>;
@@ -57,7 +58,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
   const [onlyUnattempted, setOnlyUnattempted] = useState(false);
   const [autoGenerateFresh, setAutoGenerateFresh] = useState(true);
-  const [yearFilter, setYearFilter] = useState<"All" | "2025" | "PRE_2025">("All");
+  const [yearFilter, setYearFilter] = useState<string>("All");
 
   // Official 173-Shift PYQ Paper CBT Mock launcher (for Mock Test page)
   const [pyqPapers, setPyqPapers] = useState<PyqPaper[]>([]);
@@ -756,20 +757,20 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           {/* Year Pool Filter */}
           <div className="pt-2 border-t border-slate-100">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-              6. Question Bank Year Pool
+              6. Question Bank Year Pool (2002–2025)
             </label>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 446})` },
-                { id: "2025", label: `2025 Real Shifts Only (${meta?.year2025Count ?? 0})` },
-                { id: "PRE_2025", label: "2002–2024 PYQ Bank" },
+                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 12252})` },
+                { id: "2025", label: `2025 PYQs (${meta?.year2025Count ?? 554})` },
+                { id: "PRE_2025", label: "2002–2024 PYQs" },
               ].map((opt) => {
                 const active = yearFilter === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setYearFilter(opt.id as "All" | "2025" | "PRE_2025")}
+                    onClick={() => setYearFilter(opt.id)}
                     className={`px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
                       active
                         ? "border-[#14141F] bg-[#14141F] text-white"
@@ -781,6 +782,19 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
                   </button>
                 );
               })}
+              <select
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                title="Pick a specific exam year"
+              >
+                <option value="All">Specific Year...</option>
+                {(meta?.byYear ?? []).map((y) => (
+                  <option key={y.year} value={String(y.year)}>
+                    Year {y.year} ({y.count} Qs)
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

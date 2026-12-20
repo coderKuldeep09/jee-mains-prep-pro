@@ -89,9 +89,20 @@ export async function GET(req: Request) {
   const unseenMatchingCount = matchingRows.filter((r) => !seenSet.has(r.id)).length;
   const year2025Count = allRows.filter((r) => r.year === 2025).length;
 
+  const yearCountMap = new Map<number, number>();
+  for (const r of allRows) {
+    if (r.year) {
+      yearCountMap.set(r.year, (yearCountMap.get(r.year) ?? 0) + 1);
+    }
+  }
+  const byYear = Array.from(yearCountMap.entries())
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => b.year - a.year);
+
   return NextResponse.json({
     totalQuestions: allRows.length,
     year2025Count,
+    byYear,
     matchingCount: matchingRows.length,
     unseenMatchingCount,
     chaptersBySubject,

@@ -24,34 +24,38 @@ export function MathText({ text, className = "" }: MathTextProps) {
   const html = useMemo(() => {
     if (!text) return "";
 
+    const normalizedText = text
+      .replace(/\\\((.+?)\\\)/gs, (_, inner) => `$${inner}$`)
+      .replace(/\\\[(.+?)\\\]/gs, (_, inner) => `$$${inner}$$`);
+
     // Escape HTML entities outside math blocks first, then substitute $$...$$ and $...$
     const tokens: Array<{ type: "text" | "inline" | "display"; content: string }> = [];
     let i = 0;
 
-    while (i < text.length) {
-      if (text[i] === "$" && text[i + 1] === "$") {
-        const end = text.indexOf("$$", i + 2);
+    while (i < normalizedText.length) {
+      if (normalizedText[i] === "$" && normalizedText[i + 1] === "$") {
+        const end = normalizedText.indexOf("$$", i + 2);
         if (end !== -1) {
-          tokens.push({ type: "display", content: text.slice(i + 2, end) });
+          tokens.push({ type: "display", content: normalizedText.slice(i + 2, end) });
           i = end + 2;
           continue;
         }
       }
-      if (text[i] === "$") {
-        const end = text.indexOf("$", i + 1);
-        if (end !== -1 && !text.slice(i + 1, end).includes("\n")) {
-          tokens.push({ type: "inline", content: text.slice(i + 1, end) });
+      if (normalizedText[i] === "$") {
+        const end = normalizedText.indexOf("$", i + 1);
+        if (end !== -1 && !normalizedText.slice(i + 1, end).includes("\n")) {
+          tokens.push({ type: "inline", content: normalizedText.slice(i + 1, end) });
           i = end + 1;
           continue;
         }
       }
       // Consume plain text until next $
-      const nextDollar = text.indexOf("$", i + 1);
+      const nextDollar = normalizedText.indexOf("$", i + 1);
       if (nextDollar === -1) {
-        tokens.push({ type: "text", content: text.slice(i) });
+        tokens.push({ type: "text", content: normalizedText.slice(i) });
         break;
       } else {
-        tokens.push({ type: "text", content: text.slice(i, nextDollar) });
+        tokens.push({ type: "text", content: normalizedText.slice(i, nextDollar) });
         i = nextDollar;
       }
     }

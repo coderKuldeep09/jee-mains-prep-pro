@@ -1,4 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
 import { getDb } from "./index";
 import { PYQ_PAPERS_SEED } from "./pyq-papers-data";
 import { PHYSICS_QUESTIONS } from "./questions-physics";
@@ -6,7 +9,7 @@ import { CHEMISTRY_QUESTIONS } from "./questions-chemistry";
 import { MATH_QUESTIONS } from "./questions-math";
 import { JEE_2025_JAN22_S1_QUESTIONS } from "./questions-2025-jan22-s1";
 import { JEE_2025_MORE_QUESTIONS } from "./questions-2025-more";
-import { upsertQuestionsBatch } from "@/lib/question-dedupe";
+import { upsertQuestionsBatch, type QuestionUpsertInput } from "@/lib/question-dedupe";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -33,21 +36,45 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
   const db = await getDb();
   const now = new Date().toISOString();
 
-  const allQuestions = [
-    ...PHYSICS_QUESTIONS,
-    ...CHEMISTRY_QUESTIONS,
-    ...MATH_QUESTIONS,
-    ...JEE_2025_JAN22_S1_QUESTIONS,
-    ...JEE_2025_MORE_QUESTIONS,
-  ];
+  const curCountRow = await db.queryOne<{ c: number | string }>(
+    "SELECT COUNT(*) as c FROM questions"
+  );
+  const currentTotal = Number(curCountRow?.c ?? 0);
 
-  // Replace existing matching questions and remove any duplicate rows so DB stays clean.
-  await upsertQuestionsBatch(db, allQuestions, {
-    replaceExisting: true,
-    createdBy: null,
-    defaultSource: "JEE Main PYQ Bank",
-    dedupeTableFirst: true,
-  });
+  if (currentTotal < 1000) {
+    const curatedQuestions = [
+      ...PHYSICS_QUESTIONS,
+      ...CHEMISTRY_QUESTIONS,
+      ...MATH_QUESTIONS,
+      ...JEE_2025_JAN22_S1_QUESTIONS,
+      ...JEE_2025_MORE_QUESTIONS,
+    ];
+
+    await upsertQuestionsBatch(db, curatedQuestions, {
+      replaceExisting: true,
+      createdBy: null,
+      defaultSource: "JEE Main PYQ Bank",
+      dedupeTableFirst: true,
+    });
+
+    const corpusPath = path.join(process.cwd(), "src", "db", "pyq-corpus.json.gz");
+    if (fs.existsSync(corpusPath)) {
+      try {
+        const gz = fs.readFileSync(corpusPath);
+        const corpus = JSON.parse(zlib.gunzipSync(gz).toString("utf8")) as QuestionUpsertInput[];
+        if (Array.isArray(corpus) && corpus.length > 0) {
+          await upsertQuestionsBatch(db, corpus, {
+            replaceExisting: false,
+            createdBy: null,
+            defaultSource: "JEE Main PYQ Corpus",
+            dedupeTableFirst: false,
+          });
+        }
+      } catch (err) {
+        console.error("Failed loading pyq-corpus.json.gz:", err);
+      }
+    }
+  }
 
   const pCountRow = await db.queryOne<{ c: number | string }>(
     "SELECT COUNT(*) as c FROM pyq_papers"
