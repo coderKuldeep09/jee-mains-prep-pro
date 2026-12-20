@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   const difficultiesParam = url.searchParams.get("difficulties");
   const chaptersParam = url.searchParams.get("chapters");
   const typesParam = url.searchParams.get("types");
+  const yearParam = url.searchParams.get("year");
 
   const allRows = await db.queryAll<{
     id: number;
@@ -20,8 +21,10 @@ export async function GET(req: Request) {
     chapter: string;
     difficulty: string;
     type: string;
+    year: number | null;
+    shift: string | null;
   }>(
-    "SELECT id, subject, chapter, difficulty, type FROM questions WHERE created_by IS NULL OR created_by = ?",
+    "SELECT id, subject, chapter, difficulty, type, year, shift FROM questions WHERE created_by IS NULL OR created_by = ?",
     [user?.id ?? -1]
   );
 
@@ -71,13 +74,24 @@ export async function GET(req: Request) {
     if (diffFilter.length > 0 && !diffFilter.includes(r.difficulty)) return false;
     if (chapFilter.length > 0 && !chapFilter.includes(r.chapter)) return false;
     if (typeFilter.length > 0 && !typeFilter.includes(r.type)) return false;
+    if (yearParam && yearParam !== "All") {
+      if (yearParam === "2025") {
+        if (r.year !== 2025) return false;
+      } else if (yearParam === "PRE_2025") {
+        if (r.year === 2025) return false;
+      } else if (Number.isInteger(Number(yearParam)) && r.year !== Number(yearParam)) {
+        return false;
+      }
+    }
     return true;
   });
 
   const unseenMatchingCount = matchingRows.filter((r) => !seenSet.has(r.id)).length;
+  const year2025Count = allRows.filter((r) => r.year === 2025).length;
 
   return NextResponse.json({
     totalQuestions: allRows.length,
+    year2025Count,
     matchingCount: matchingRows.length,
     unseenMatchingCount,
     chaptersBySubject,

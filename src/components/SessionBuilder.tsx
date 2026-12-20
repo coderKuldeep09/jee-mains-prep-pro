@@ -14,12 +14,16 @@ import {
   Filter,
   Search,
   Layers,
+  FileText,
+  PlayCircle,
+  Calendar,
 } from "lucide-react";
-import type { Difficulty, QuestionType, SessionMode, Subject } from "@/types";
+import type { Difficulty, PyqPaper, QuestionType, SessionMode, Subject } from "@/types";
 import { getUnitsForSubjects, type SyllabusUnit } from "@/lib/syllabus";
 
 interface MetaResponse {
   totalQuestions: number;
+  year2025Count?: number;
   matchingCount: number;
   unseenMatchingCount?: number;
   chaptersBySubject: Record<Subject, string[]>;
@@ -53,6 +57,13 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
   const [onlyUnattempted, setOnlyUnattempted] = useState(false);
   const [autoGenerateFresh, setAutoGenerateFresh] = useState(true);
+  const [yearFilter, setYearFilter] = useState<"All" | "2025" | "PRE_2025">("All");
+
+  // Official 173-Shift PYQ Paper CBT Mock launcher (for Mock Test page)
+  const [pyqPapers, setPyqPapers] = useState<PyqPaper[]>([]);
+  const [pyqYears, setPyqYears] = useState<Array<{ year: number; count: number }>>([]);
+  const [pyqYearFilter, setPyqYearFilter] = useState("All");
+  const [pyqSearch, setPyqSearch] = useState("");
 
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [starting, setStarting] = useState(false);
@@ -64,12 +75,30 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     if (difficulties.length > 0) params.set("difficulties", difficulties.join(","));
     if (chapters.length > 0) params.set("chapters", chapters.join(","));
     if (questionTypes.length > 0) params.set("types", questionTypes.join(","));
+    if (yearFilter !== "All") params.set("year", yearFilter);
 
     fetch(`/api/questions/meta?${params.toString()}`)
       .then((r) => r.json())
       .then((data: MetaResponse) => setMeta(data))
       .catch(() => {});
-  }, [subjects, difficulties, chapters, questionTypes]);
+  }, [subjects, difficulties, chapters, questionTypes, yearFilter]);
+
+  useEffect(() => {
+    if (!isMock) return;
+    const params = new URLSearchParams({
+      year: pyqYearFilter,
+      search: pyqSearch,
+    });
+    fetch(`/api/pyq-papers?${params.toString()}`)
+      .then((r) => r.json())
+      .then((data) => {
+        setPyqPapers(data.papers ?? []);
+        if (Array.isArray(data.years) && data.years.length > 0) {
+          setPyqYears(data.years);
+        }
+      })
+      .catch(() => {});
+  }, [isMock, pyqYearFilter, pyqSearch]);
 
   const activeUnits = useMemo(() => getUnitsForSubjects(subjects), [subjects]);
 
@@ -121,6 +150,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     neg: number;
     chapters?: string[];
     bookmarked?: boolean;
+    yearPool?: "All" | "2025" | "PRE_2025";
   }) {
     setTitle(preset.label);
     setSubjects(preset.subjects);
@@ -132,6 +162,8 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
     setPositiveMarks(4);
     setNegativeMarks(preset.neg);
     setOnlyBookmarked(Boolean(preset.bookmarked));
+    if (preset.yearPool) setYearFilter(preset.yearPool);
+    else setYearFilter("All");
   }
 
   async function handleStart() {
@@ -155,6 +187,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           onlyBookmarked,
           onlyUnattempted,
           autoGenerateFresh,
+          yearFilter,
         }),
       });
       const data = await res.json();
@@ -236,7 +269,11 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           <Sparkles className="w-4 h-4 text-[#6E45FF]" />
           Quick Presets
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            isMock ? "lg:grid-cols-5" : "lg:grid-cols-4"
+          } gap-4`}
+        >
           {isMock ? (
             <>
               <button
@@ -256,6 +293,25 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               >
                 <div className="font-bold text-sm text-[#14141F]">Full JEE Main (75Q)</div>
                 <div className="text-xs text-slate-500 mt-1">PCM · 180 min · +4/-1</div>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    label: "2025 Real Shift PYQ Mock (75Q)",
+                    subjects: ["Physics", "Chemistry", "Mathematics"],
+                    difficulties: ["Easy", "Medium", "Hard"],
+                    types: ["MCQ", "NUMERICAL"],
+                    num: 75,
+                    time: 180,
+                    neg: 1,
+                    yearPool: "2025",
+                  })
+                }
+                className="text-left p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 hover:border-emerald-500 transition-all"
+              >
+                <div className="font-bold text-sm text-[#14141F]">2025 Real PYQs (75Q)</div>
+                <div className="text-xs text-emerald-700 mt-1">Jan 2025 Shifts · 180 min · +4/-1</div>
               </button>
               <button
                 type="button"
@@ -697,6 +753,37 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
             </div>
           </div>
 
+          {/* Year Pool Filter */}
+          <div className="pt-2 border-t border-slate-100">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              6. Question Bank Year Pool
+            </label>
+            <div className="flex flex-wrap gap-2.5">
+              {[
+                { id: "All", label: `All DB PYQs (${meta?.totalQuestions ?? 446})` },
+                { id: "2025", label: `2025 Real Shifts Only (${meta?.year2025Count ?? 0})` },
+                { id: "PRE_2025", label: "2002–2024 PYQ Bank" },
+              ].map((opt) => {
+                const active = yearFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setYearFilter(opt.id as "All" | "2025" | "PRE_2025")}
+                    className={`px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                      active
+                        ? "border-[#14141F] bg-[#14141F] text-white"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Smart Options */}
           <div className="flex flex-wrap gap-5 pt-2 border-t border-slate-100">
             <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -901,6 +988,84 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
           </div>
         </div>
       </div>
+
+      {/* ALL 173 OFFICIAL SHIFT MOCK TESTS (2002-2025) RIGHT INSIDE MOCK TEST PAGE */}
+      {isMock && (
+        <div className="bg-white/95 rounded-3xl border border-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(20,20,31,0.04)] space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold mb-2">
+                <FileText className="w-3.5 h-3.5" />
+                ALL 173 OFFICIAL SHIFTS (2002–2025) · ZERO AI LIMIT
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#14141F]">
+                Official Shift-Wise CBT Mock Tests (All Years & All Shifts)
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Kisi bhi saal aur kisi bhi shift ka real paper split-screen NTA OMR + Countdown Timer ke
+                saath solve karein aur score seedha Reports me save karein.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                value={pyqYearFilter}
+                onChange={(e) => setPyqYearFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              >
+                <option value="All">All Years (2002–2025)</option>
+                {pyqYears.map((y) => (
+                  <option key={y.year} value={String(y.year)}>
+                    {y.year} ({y.count} shifts)
+                  </option>
+                ))}
+              </select>
+
+              <div className="relative min-w-[210px]">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={pyqSearch}
+                  onChange={(e) => setPyqSearch(e.target.value)}
+                  placeholder="Search Jan, April, Shift 1..."
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="max-h-[420px] overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pyqPapers.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-3 hover:border-[#6E45FF] bg-white transition-all"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                      {p.exam_name} · {p.year}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      {p.session_or_mode}
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-[#14141F] leading-snug">
+                    {p.title}
+                  </div>
+                </div>
+
+                <Link
+                  href={`/papers/${p.id}`}
+                  className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  Start Full CBT Mock ({p.year >= 2025 ? "75Q" : "90Q"} · 180m)
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

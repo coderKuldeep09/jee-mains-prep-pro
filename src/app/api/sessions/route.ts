@@ -5,6 +5,7 @@ import { ensureSeeded } from "@/db/seed";
 import { getCurrentUser } from "@/lib/auth";
 import type { RawQuestionRow } from "@/lib/evaluator";
 import { generateDynamicQuestions } from "@/lib/question-generator";
+import { normalizeQuestionText } from "@/lib/question-dedupe";
 import type { Subject } from "@/types";
 
 const CreateSessionSchema = z.object({
@@ -25,6 +26,7 @@ const CreateSessionSchema = z.object({
   onlyBookmarked: z.boolean().optional(),
   onlyUnattempted: z.boolean().optional(),
   autoGenerateFresh: z.boolean().optional(),
+  yearFilter: z.string().optional(),
 });
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -160,6 +162,17 @@ export async function POST(req: Request) {
       params.push(...cfg.chapters);
     }
 
+    if (cfg.yearFilter && cfg.yearFilter !== "All") {
+      if (cfg.yearFilter === "2025") {
+        where.push("q.year = 2025");
+      } else if (cfg.yearFilter === "PRE_2025") {
+        where.push("(q.year IS NULL OR q.year < 2025)");
+      } else if (Number.isInteger(Number(cfg.yearFilter))) {
+        where.push("q.year = ?");
+        params.push(Number(cfg.yearFilter));
+      }
+    }
+
     if (cfg.onlyBookmarked) {
       where.push("EXISTS (SELECT 1 FROM bookmarks b WHERE b.question_id = q.id AND b.user_id = ?)");
       params.push(user.id);
@@ -246,7 +259,9 @@ export async function POST(req: Request) {
         const existingTextRows = await db.queryAll<{ question_text: string }>(
           "SELECT question_text FROM questions"
         );
-        const existingTexts = new Set(existingTextRows.map((r) => r.question_text));
+        const existingTexts = new Set(
+          existingTextRows.map((r) => normalizeQuestionText(r.question_text))
+        );
         const freshQuestions = generateDynamicQuestions({
           subjects: activeSubjects,
           difficulties: cfg.difficulties,
