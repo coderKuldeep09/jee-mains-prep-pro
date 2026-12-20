@@ -12,13 +12,29 @@ function pick<T>(arr: T[]): T {
 function buildUniqueMcq(
   correctText: string,
   candidateDistractors: string[]
-): { options: string[]; correctIndex: string } | null {
+): { options: string[]; correctIndex: string } {
   const unique = new Set<string>([correctText]);
   for (const d of candidateDistractors) {
-    if (d !== correctText) unique.add(d);
+    if (d && d !== correctText) unique.add(d);
     if (unique.size === 4) break;
   }
-  if (unique.size < 4) return null;
+
+  // Fallback padding if any distractors collided mathematically
+  let step = 1;
+  while (unique.size < 4) {
+    const numMatch = correctText.match(/(-?\d+(?:\.\d+)?)/);
+    let padded: string;
+    if (numMatch) {
+      const baseNum = Number(numMatch[1]);
+      const shifted = Number((baseNum + step * 3 + 2).toFixed(2));
+      padded = correctText.replace(numMatch[1], String(shifted));
+    } else {
+      padded = `${correctText} (Variant ${step})`;
+    }
+    if (!unique.has(padded)) unique.add(padded);
+    step++;
+  }
+
   const options = Array.from(unique);
   // Shuffle options
   for (let i = options.length - 1; i > 0; i--) {
@@ -458,13 +474,14 @@ const CHEMISTRY_TEMPLATES: TemplateFn[] = [
     const dS = pick([-100, -50, 100, 150]); // J/mol K
     const dH = pick([-40, -20, 20, 40]); // kJ/mol
     const dG = dH - (temp * dS) / 1000;
-    const gStr = `${dG >= 0 ? "+" : ""}${dG}\\text{ kJ/mol}`;
+    const gStr = `${dG > 0 ? "+" : ""}${dG}\\text{ kJ/mol}`;
+    const alt1 = dH + (temp * dS) / 1000;
     const mcq = buildUniqueMcq(`$${gStr}$`, [
-      `$${dH + (temp * dS) / 1000}\\text{ kJ/mol}$`,
+      `$${alt1 > 0 ? "+" : ""}${alt1}\\text{ kJ/mol}$`,
       `$${dH - dS}\\text{ kJ/mol}$`,
-      `$${dG + 15}\\text{ kJ/mol}$`,
+      `$${dG + 15 > 0 ? "+" : ""}${dG + 15}\\text{ kJ/mol}$`,
       `$${dG - 15}\\text{ kJ/mol}$`,
-    ])!;
+    ]);
     return {
       subject: "Chemistry",
       chapter: "Chemical Thermodynamics",
@@ -1023,6 +1040,7 @@ export function generateDynamicQuestions(params: {
       if (!params.difficulties.includes(q.difficulty)) continue;
       if (!params.questionTypes.includes(q.type)) continue;
       if (params.chapters.length > 0 && !params.chapters.includes(q.chapter)) continue;
+      if (q.type === "MCQ" && (!q.options || new Set(q.options).size !== 4)) continue;
       if (params.existingTexts.has(q.question_text)) continue;
 
       params.existingTexts.add(q.question_text);
