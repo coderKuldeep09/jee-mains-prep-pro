@@ -101,14 +101,16 @@ function makeSqliteClient(db: SqliteDatabaseSync): DbClient {
     isPostgres: false,
     async queryAll<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return db.prepare(sql).all(...(params as any[])) as T[];
+      const rows = db.prepare(sql).all(...(params as any[]));
+      return rows.map((r) => ({ ...r })) as T[];
     },
     async queryOne<T = Record<string, unknown>>(
       sql: string,
       params: unknown[] = []
     ): Promise<T | undefined> {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return (db.prepare(sql).get(...(params as any[])) as T | undefined) ?? undefined;
+      const row = db.prepare(sql).get(...(params as any[]));
+      return row ? ({ ...row } as T) : undefined;
     },
     async execute(sql: string, params: unknown[] = []) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -15,6 +15,8 @@ import {
   Flame,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 function formatDateDisplay(raw: string): string {
   const normalized = raw.includes("T") ? raw : raw.replace(" ", "T") + "Z";
   return new Date(normalized).toLocaleDateString();
