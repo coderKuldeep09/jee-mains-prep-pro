@@ -5,9 +5,36 @@
 @import "katex/dist/katex.min.css";
 
 body {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  font-family: var(--font-jakarta), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  background: radial-gradient(circle at 12% 10%, rgba(110, 69, 255, 0.08), transparent 40%),
+    radial-gradient(circle at 88% 15%, rgba(255, 130, 92, 0.1), transparent 42%), #f7f5fa;
+  color: #14141f;
+}
+
+.gradient-text-brand {
+  background: linear-gradient(95deg, #6e45ff 0%, #c04ec4 52%, #ff7f54 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-btn-brand {
+  background: linear-gradient(95deg, #7446ff 0%, #b953c4 52%, #ff8259 100%);
+  box-shadow: 0 10px 25px -6px rgba(132, 74, 240, 0.4);
+}
+
+.gradient-btn-brand:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 14px 28px -6px rgba(255, 130, 89, 0.45);
+}
+
+.gradient-frame-brand {
+  background: linear-gradient(135deg, #6e45ff 0%, #b456cc 48%, #ff8659 100%);
+}
+
+.soft-blush-card {
+  background: linear-gradient(145deg, #ffffff 0%, #fdf5f6 55%, #fceee9 100%);
 }
 
 .katex-display {

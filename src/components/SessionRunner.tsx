@@ -286,40 +286,44 @@ export function SessionRunner({ sessionId }: SessionRunnerProps) {
     return (
       <div className="space-y-6">
         {/* Result Summary Banner */}
-        <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-indigo-900 text-white p-6 sm:p-8 shadow-lg">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-indigo-200 mb-2">
-                <Award className="w-3.5 h-3.5 text-amber-400" />
-                {session.mode === "MOCK" ? "Mock Test Completed" : "Practice Session Completed"}
-              </div>
-              <h1 className="text-2xl font-bold">{session.title}</h1>
-              <p className="text-indigo-200 text-xs mt-1">
-                Marking: +{session.positive_marks} / -{session.negative_marks} · Time Taken:{" "}
-                {formatClock(session.time_taken_sec)}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-white/10 backdrop-blur rounded-2xl px-4 py-3 text-center">
-                <div className="text-2xl font-bold">
-                  {session.score}
-                  <span className="text-sm font-normal text-indigo-200">/{session.max_score}</span>
+        <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
+          <div className="soft-blush-card rounded-[22px] p-6 sm:p-7">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-rose-100 text-xs font-semibold text-[#14141F] mb-2">
+                  <Award className="w-3.5 h-3.5 text-[#FF8259]" />
+                  {session.mode === "MOCK" ? "Mock Test Completed" : "Practice Session Completed"}
                 </div>
-                <div className="text-[11px] text-indigo-200">Score ({pct}%)</div>
+                <h1 className="text-2xl font-extrabold text-[#14141F]">{session.title}</h1>
+                <p className="text-slate-600 text-xs mt-1">
+                  Marking: +{session.positive_marks} / -{session.negative_marks} · Time Taken:{" "}
+                  {formatClock(session.time_taken_sec)}
+                </p>
               </div>
-              <div className="bg-emerald-500/20 border border-emerald-400/30 rounded-2xl px-4 py-3 text-center">
-                <div className="text-2xl font-bold text-emerald-300">{session.correct_count}</div>
-                <div className="text-[11px] text-emerald-100">Correct</div>
-              </div>
-              <div className="bg-red-500/20 border border-red-400/30 rounded-2xl px-4 py-3 text-center">
-                <div className="text-2xl font-bold text-red-300">{session.wrong_count}</div>
-                <div className="text-[11px] text-red-100">Wrong</div>
-              </div>
-              <div className="bg-white/10 rounded-2xl px-4 py-3 text-center">
-                <div className="text-2xl font-bold">{session.accuracy}%</div>
-                <div className="text-[11px] text-indigo-200">
-                  Accuracy ({session.unattempted_count} skipped)
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="bg-white border border-rose-100 rounded-2xl px-4 py-3 text-center shadow-sm">
+                  <div className="text-2xl font-extrabold gradient-text-brand">
+                    {session.score}
+                    <span className="text-sm font-semibold text-slate-400">
+                      /{session.max_score}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 font-medium">Score ({pct}%)</div>
+                </div>
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-bold text-emerald-700">{session.correct_count}</div>
+                  <div className="text-[11px] text-emerald-700 font-medium">Correct</div>
+                </div>
+                <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 text-center">
+                  <div className="text-2xl font-bold text-red-700">{session.wrong_count}</div>
+                  <div className="text-[11px] text-red-700 font-medium">Wrong</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-center shadow-sm">
+                  <div className="text-2xl font-bold text-[#14141F]">{session.accuracy}%</div>
+                  <div className="text-[11px] text-slate-500 font-medium">
+                    Accuracy ({session.unattempted_count} skipped)
+                  </div>
                 </div>
               </div>
             </div>

@@ -121,33 +121,37 @@ export function ReportsClient() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 text-white p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <BarChart3 className="w-6 h-6" />
+      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
+        <div className="soft-blush-card rounded-[22px] p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
+                <BarChart3 className="w-5 h-5 text-[#FF8659]" />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+                  <span className="gradient-text-brand">Reports</span> & Performance Analytics
+                </h1>
+                <p className="text-slate-600 text-sm mt-1">
+                  Filter all past Practice & Mock Test records, inspect subject/chapter/difficulty
+                  breakdowns, and review every question with step-by-step solutions.
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold">Reports & Performance Analytics</h1>
-              <p className="text-indigo-100 text-sm mt-1">
-                Filter all past Practice & Mock Test records, inspect subject/chapter/difficulty
-                breakdowns, and review every question with step-by-step solutions.
-              </p>
+            <div className="flex gap-2">
+              <Link
+                href="/practice"
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14141F]"
+              >
+                + Practice
+              </Link>
+              <Link
+                href="/mock-test"
+                className="gradient-btn-brand px-4 py-2 rounded-xl text-white text-xs font-semibold"
+              >
+                + Mock Test
+              </Link>
             </div>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/practice"
-              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold"
-            >
-              + Practice
-            </Link>
-            <Link
-              href="/mock-test"
-              className="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-semibold"
-            >
-              + Mock Test
-            </Link>
           </div>
         </div>
       </div>

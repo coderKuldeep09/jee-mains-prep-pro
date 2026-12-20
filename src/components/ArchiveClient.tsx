@@ -168,42 +168,45 @@ export function ArchiveClient() {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 text-white p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">
-              PYQ Papers Archive (2002–2025) & Question Bank
-            </h1>
-            <p className="text-amber-50 text-sm mt-1">
-              All 173 JEE Main & AIEEE PDF papers imported from the GitHub Gist, plus interactive
-              question bank with solutions & custom question creator.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href="https://gist.github.com/Alimammiya/e43d183e0b819f730355a5088845f42b"
-              target="_blank"
-              rel="noreferrer"
-              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              Physics Notes <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href="https://gist.github.com/Alimammiya/a14a02ac6953761ae8018fa8df9704e6"
-              target="_blank"
-              rel="noreferrer"
-              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              Chemistry Notes <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href="https://gist.github.com/Alimammiya/d4279f7660aa6eca1fc873d81a4fdeaf"
-              target="_blank"
-              rel="noreferrer"
-              className="px-3.5 py-2 rounded-xl bg-white text-orange-700 hover:bg-amber-50 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              Source Gist <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
+        <div className="soft-blush-card rounded-[22px] p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+                <span className="gradient-text-brand">173 PYQ Papers</span> (2002–2025) & Question
+                Bank
+              </h1>
+              <p className="text-slate-600 text-sm mt-1">
+                All 173 JEE Main & AIEEE PDF papers imported from the GitHub Gist, plus interactive
+                question bank with solutions & custom question creator.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://gist.github.com/Alimammiya/e43d183e0b819f730355a5088845f42b"
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                Physics Notes <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="https://gist.github.com/Alimammiya/a14a02ac6953761ae8018fa8df9704e6"
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#14141F] text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                Chemistry Notes <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="https://gist.github.com/Alimammiya/d4279f7660aa6eca1fc873d81a4fdeaf"
+                target="_blank"
+                rel="noreferrer"
+                className="gradient-btn-brand px-3.5 py-2 rounded-xl text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                Source Gist <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         </div>
       </div>

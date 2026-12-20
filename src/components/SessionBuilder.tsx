@@ -144,33 +144,36 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div
-        className={`rounded-2xl p-6 text-white shadow-sm ${
-          isMock
-            ? "bg-gradient-to-r from-indigo-600 to-violet-700"
-            : "bg-gradient-to-r from-emerald-600 to-teal-700"
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              {isMock ? <Timer className="w-6 h-6" /> : <BookOpenCheck className="w-6 h-6" />}
+      <div className="gradient-frame-brand p-1.5 rounded-[28px] shadow-md">
+        <div className="soft-blush-card rounded-[22px] p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#14141F] text-white flex items-center justify-center shrink-0">
+                {isMock ? (
+                  <Timer className="w-5 h-5 text-[#FF8659]" />
+                ) : (
+                  <BookOpenCheck className="w-5 h-5 text-[#8A6BFF]" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#14141F]">
+                  <span className="gradient-text-brand">
+                    {isMock ? "Custom Mock Test" : "Custom Practice"}
+                  </span>{" "}
+                  {isMock ? "Builder (NTA CBT)" : "Studio"}
+                </h1>
+                <p className="text-slate-600 text-sm mt-1">
+                  {isMock
+                    ? "Simulate real JEE Main exam conditions with custom subjects, time limit, negative marking, question palette & post-test analysis."
+                    : "Solve JEE Main questions at your pace with instant answer verification, formula hints, and step-by-step solutions."}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold">
-                {isMock ? "Custom Mock Test Builder (NTA CBT)" : "Custom Question Practice Studio"}
-              </h1>
-              <p className="text-white/85 text-sm mt-1">
-                {isMock
-                  ? "Simulate real JEE Main exam conditions with custom subjects, time limit, negative marking, question palette & post-test analysis."
-                  : "Solve JEE Main questions at your pace with instant answer verification, formula hints, and step-by-step solutions."}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white/15 backdrop-blur rounded-xl px-4 py-2.5 text-center shrink-0">
-            <div className="text-2xl font-bold">{matchingCount}</div>
-            <div className="text-[11px] uppercase tracking-wider text-white/85">
-              Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
+            <div className="bg-white border border-rose-100 rounded-2xl px-5 py-2.5 text-center shrink-0 shadow-sm">
+              <div className="text-2xl font-extrabold gradient-text-brand">{matchingCount}</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                Bank ({meta?.unseenMatchingCount ?? matchingCount} Unseen)
+              </div>
             </div>
           </div>
         </div>
@@ -668,11 +671,7 @@ export function SessionBuilder({ mode }: SessionBuilderProps) {
               type="button"
               onClick={handleStart}
               disabled={starting || (matchingCount === 0 && !onlyBookmarked && !onlyUnattempted)}
-              className={`w-full py-3 px-4 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50 ${
-                isMock
-                  ? "bg-indigo-600 hover:bg-indigo-700"
-                  : "bg-emerald-600 hover:bg-emerald-700"
-              }`}
+              className="gradient-btn-brand w-full py-3.5 px-4 rounded-2xl text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
               {starting

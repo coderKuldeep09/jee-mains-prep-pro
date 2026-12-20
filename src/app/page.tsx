@@ -9,10 +9,13 @@ import {
   BarChart3,
   FileArchive,
   ArrowRight,
-  Target,
+  Sparkles,
   CheckCircle2,
+  Star,
   Clock,
-  Flame,
+  Atom,
+  FlaskConical,
+  Sigma,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -79,161 +82,226 @@ export default async function DashboardPage() {
   return (
     <AppShell user={user}>
       <div className="space-y-8">
-        {/* Welcome Hero */}
-        <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-indigo-900 text-white p-6 sm:p-8 shadow-lg">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-3">
-                <Flame className="w-3.5 h-3.5 text-amber-400" />
-                Target: {user.target_exam}
+        {/* Signature Dribbble-inspired Framed Hero Card */}
+        <div className="gradient-frame-brand p-2 sm:p-3 rounded-[36px] shadow-[0_24px_60px_-15px_rgba(110,69,255,0.28)]">
+          <div className="soft-blush-card rounded-[28px] overflow-hidden border border-white/80">
+            <div className="p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Hero Copy */}
+              <div className="lg:col-span-6 space-y-6">
+                <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.035em] leading-[1.05] text-[#14141F]">
+                  <span className="gradient-text-brand">Smart analysis</span>
+                  <br />
+                  for JEE Main
+                  <br />
+                  mastery
+                </h1>
+
+                <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-md">
+                  Customize subjects, chapters, difficulty, question count, and timer — with
+                  zero-repeat mock tests, instant KaTeX solutions, and deep analytics.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/mock-test"
+                    className="gradient-btn-brand text-white px-6 py-3.5 rounded-2xl font-semibold text-sm inline-flex items-center gap-2.5 transition-all"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                    Start Mock Test
+                  </Link>
+                  <Link
+                    href="/practice"
+                    className="bg-white/90 hover:bg-white border border-slate-200/90 text-[#14141F] px-6 py-3.5 rounded-2xl font-semibold text-sm shadow-sm transition-all"
+                  >
+                    Custom Practice
+                  </Link>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 pt-1">
+                  <span>• {qCount}+ Solved Questions</span>
+                  <span>• Zero-Repeat Mocks</span>
+                  <span>• {pCount} Official PYQs</span>
+                </div>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold">
-                Welcome back, {user.name}
-              </h1>
-              <p className="text-indigo-200 text-sm mt-2 max-w-2xl">
-                {qCount} curated JEE Main questions with step-by-step KaTeX solutions and {pCount}{" "}
-                official JEE Main & AIEEE PYQ papers (2002–2025) ready in your workspace.
-              </p>
+
+              {/* Right Interactive Visual Mockup (Matching Dark OLED Card + Floating Glass Cards) */}
+              <div className="lg:col-span-6 relative py-4 flex justify-center">
+                <div className="relative w-full max-w-md">
+                  {/* Top-right floating rating/archive pill */}
+                  <div className="hidden sm:flex items-center gap-2 bg-white rounded-2xl px-3.5 py-2 shadow-lg border border-slate-100 absolute -top-4 right-2 z-20">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#6E45FF] to-[#FF8259] text-white flex items-center justify-center text-[11px] font-bold">
+                      J
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-[#14141F]">
+                        <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                        <span>{pCount} PYQs</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">2002–2025 Papers</div>
+                    </div>
+                  </div>
+
+                  {/* Floating Subject Pill - Top Left */}
+                  <div className="hidden sm:flex items-center gap-2.5 bg-white/95 backdrop-blur rounded-2xl p-2.5 shadow-xl border border-white absolute top-6 -left-6 z-20">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#6E45FF] flex items-center justify-center">
+                      <Atom className="w-5 h-5" />
+                    </div>
+                    <div className="pr-2">
+                      <div className="text-xs font-bold text-[#14141F]">Physics</div>
+                      <div className="text-[10px] text-slate-500">Electrostatics · Optics</div>
+                    </div>
+                  </div>
+
+                  {/* Floating Subject Pill - Bottom Left */}
+                  <div className="hidden sm:flex items-center gap-2.5 bg-white/95 backdrop-blur rounded-2xl p-2.5 shadow-xl border border-white absolute bottom-10 -left-4 z-20">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-[#FF7F54] flex items-center justify-center">
+                      <FlaskConical className="w-5 h-5" />
+                    </div>
+                    <div className="pr-2">
+                      <div className="text-xs font-bold text-[#14141F]">Chemistry</div>
+                      <div className="text-[10px] text-slate-500">GOC · Kinetics · d-Block</div>
+                    </div>
+                  </div>
+
+                  {/* Floating Subject Pill - Right */}
+                  <div className="hidden sm:flex items-center gap-2.5 bg-white/95 backdrop-blur rounded-2xl p-2.5 shadow-xl border border-white absolute bottom-20 -right-5 z-20">
+                    <div className="w-9 h-9 rounded-xl bg-purple-50 text-[#B456CC] flex items-center justify-center">
+                      <Sigma className="w-5 h-5" />
+                    </div>
+                    <div className="pr-2">
+                      <div className="text-xs font-bold text-[#14141F]">Mathematics</div>
+                      <div className="text-[10px] text-slate-500">Calculus · Matrices</div>
+                    </div>
+                  </div>
+
+                  {/* Center Dark OLED Device Mockup */}
+                  <div className="mx-auto w-[290px] sm:w-[310px] rounded-[30px] bg-[#0B0C10] text-white p-4 shadow-[0_28px_60px_-15px_rgba(11,12,16,0.55)] border border-slate-800 relative z-10">
+                    <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
+                      <span className="font-semibold text-white">JEE Mock CBT #1</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] text-rose-300">
+                        Live
+                      </span>
+                    </div>
+
+                    {/* Signal / Progress Wave Bars */}
+                    <div className="rounded-2xl bg-[#14161D] border border-slate-800/80 p-3.5 mb-3">
+                      <div className="flex items-end justify-between h-14 gap-1 px-1">
+                        {[38, 65, 52, 88, 70, 95, 60, 82, 92, 48, 76, 85, 64, 90].map((h, i) => (
+                          <span
+                            key={i}
+                            style={{ height: `${h}%` }}
+                            className={`w-1.5 rounded-full ${
+                              i % 3 === 0
+                                ? "bg-[#6E45FF]"
+                                : i % 3 === 1
+                                ? "bg-[#FF8259]"
+                                : "bg-slate-600"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400">
+                        <span className="flex items-center gap-1 font-mono text-white">
+                          <Clock className="w-3 h-3 text-[#FF8259]" /> 02:45:19
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-rose-300 font-medium">
+                          <Sparkles className="w-3 h-3" /> Analysing...
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Overlapping White Solution Insight Card */}
+                    <div className="bg-white text-[#14141F] rounded-2xl p-3.5 shadow-lg space-y-2 mb-3">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-[#14141F]">Q14 · Gauss Law</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                          +4 Marks
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-700 leading-snug font-medium">
+                        Flux through one face of the cube = q / 6ε₀. Step-by-step KaTeX solution
+                        unlocked.
+                      </p>
+                    </div>
+
+                    {/* Bottom Mini Transcript / Stats */}
+                    <div className="space-y-1.5 px-1 text-[11px] text-slate-400">
+                      <div className="flex justify-between">
+                        <span>Accuracy</span>
+                        <span className="text-white font-semibold">{overallAccuracy}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Solved Questions</span>
+                        <span className="text-emerald-400 font-semibold">{totalAttempted} Q</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/practice"
-                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors"
-              >
-                <BookOpenCheck className="w-4 h-4" />
-                Start Custom Practice
-              </Link>
-              <Link
-                href="/mock-test"
-                className="px-5 py-3 rounded-xl bg-white text-slate-900 hover:bg-indigo-50 font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors"
-              >
-                <Timer className="w-4 h-4 text-indigo-600" />
-                Take Custom Mock Test
-              </Link>
+
+            {/* Bottom White Strip inside Hero Card (Matches Screenshot Footer Bar) */}
+            <div className="bg-white/95 border-t border-rose-100/80 px-6 sm:px-10 py-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-600">
+                <span className="font-semibold text-[#14141F]">
+                  {completedCount} Sessions Completed · {totalAttempted} Questions Solved ·{" "}
+                  {overallAccuracy}% Accuracy · {Math.round(totalTime / 60)}m Logged
+                </span>
+                <Link
+                  href="/reports"
+                  className="text-[#D45B5B] hover:underline font-semibold inline-flex items-center gap-1 ml-1"
+                >
+                  View Full Analytics <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <Link
+                  href="/practice"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                >
+                  <BookOpenCheck className="w-4 h-4 text-[#6E45FF]" />
+                  Practice Studio
+                </Link>
+                <Link
+                  href="/mock-test"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                >
+                  <Timer className="w-4 h-4 text-[#FF8259]" />
+                  NTA Mock CBT
+                </Link>
+                <Link
+                  href="/reports"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                >
+                  <BarChart3 className="w-4 h-4 text-[#B456CC]" />
+                  Deep Reports
+                </Link>
+                <Link
+                  href="/archive"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl hover:bg-rose-50/70 transition-colors text-[#14141F] font-bold text-sm"
+                >
+                  <FileArchive className="w-4 h-4 text-amber-600" />
+                  173 PYQ PDFs
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-
-        {/* Summary KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>Completed Sessions</span>
-              <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{completedCount}</div>
-            <div className="text-xs text-slate-500 mt-1">Practice + Mock Tests</div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>Questions Solved</span>
-              <Target className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{totalAttempted}</div>
-            <div className="text-xs text-slate-500 mt-1">{totalCorrect} correct</div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>Overall Accuracy</span>
-              <BarChart3 className="w-4 h-4 text-violet-600" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{overallAccuracy}%</div>
-            <div className="text-xs text-slate-500 mt-1">Across all attempts</div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>Study Time Logged</span>
-              <Clock className="w-4 h-4 text-amber-600" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">
-              {Math.round(totalTime / 60)}m
-            </div>
-            <div className="text-xs text-slate-500 mt-1">Saved in database</div>
-          </div>
-        </div>
-
-        {/* 4 Main Sections */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Link
-            href="/practice"
-            className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-emerald-400 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <BookOpenCheck className="w-5 h-5" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h2 className="font-bold text-slate-900 text-lg">Practice Section</h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Choose subjects, chapters, difficulty, question count, and timer. Check answers
-              instantly and view step-by-step solutions.
-            </p>
-          </Link>
-
-          <Link
-            href="/mock-test"
-            className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-indigo-400 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                <Timer className="w-5 h-5" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h2 className="font-bold text-slate-900 text-lg">Mock Test Section</h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Full NTA CBT simulator with custom parameters, countdown timer, review palette,
-              +4/-1 marking, and post-exam solutions.
-            </p>
-          </Link>
-
-          <Link
-            href="/reports"
-            className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-violet-400 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h2 className="font-bold text-slate-900 text-lg">Reports & Deep Analytics</h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Filter every past Practice & Mock record by mode, subject, difficulty, or date. Review
-              every answer and detailed solution.
-            </p>
-          </Link>
-
-          <Link
-            href="/archive"
-            className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-amber-400 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <FileArchive className="w-5 h-5" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h2 className="font-bold text-slate-900 text-lg">173 PYQ Papers & Question Bank</h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Browse all 173 JEE Main & AIEEE PDFs (2002–2025) from the GitHub Gist, Physics/Chem
-              notes, or add custom questions.
-            </p>
-          </Link>
         </div>
 
         {/* Recent Activity */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div className="bg-white/90 backdrop-blur rounded-3xl border border-white shadow-[0_10px_35px_rgb(20,20,31,0.04)] p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-slate-900">Recent Sessions</h2>
-            <Link href="/reports" className="text-xs font-semibold text-indigo-600 hover:underline">
-              View All Reports &rarr;
+            <h2 className="font-bold text-[#14141F] text-base">Recent Practice & Mock Records</h2>
+            <Link href="/reports" className="text-xs font-semibold text-[#6E45FF] hover:underline">
+              Open Full Report Filter &rarr;
             </Link>
           </div>
           {recentSessions.length === 0 ? (
             <div className="text-center py-8 text-sm text-slate-500">
-              No sessions yet. Start a Practice session or Mock Test to record your progress!
+              No sessions recorded yet. Start a Custom Practice or Mock Test above!
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -245,19 +313,21 @@ export default async function DashboardPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                           s.mode === "MOCK"
-                            ? "bg-indigo-50 text-indigo-700"
-                            : "bg-emerald-50 text-emerald-700"
+                            ? "bg-purple-50 text-[#6E45FF]"
+                            : "bg-orange-50 text-[#D95B38]"
                         }`}
                       >
                         {s.mode}
                       </span>
-                      <span className="font-semibold text-sm text-slate-900">{s.title}</span>
-                      {s.status === "IN_PROGRESS" && (
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700">
+                      <span className="font-semibold text-sm text-[#14141F]">{s.title}</span>
+                      {s.status === "IN_PROGRESS" ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">
                           In Progress
                         </span>
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       )}
                     </div>
                     <div className="text-xs text-slate-500 mt-1">
@@ -268,7 +338,7 @@ export default async function DashboardPage() {
                   <div className="flex items-center gap-4">
                     {s.status === "COMPLETED" && (
                       <div className="text-right">
-                        <div className="text-sm font-bold text-slate-900">
+                        <div className="text-sm font-bold text-[#14141F]">
                           {s.score}/{s.max_score}
                         </div>
                         <div className="text-xs text-slate-500">{s.accuracy}% acc</div>
@@ -276,9 +346,9 @@ export default async function DashboardPage() {
                     )}
                     <Link
                       href={`/session/${s.id}`}
-                      className="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition-colors"
+                      className="px-4 py-2 rounded-xl bg-[#14141F] hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
                     >
-                      {s.status === "COMPLETED" ? "Review Solutions" : "Resume"}
+                      {s.status === "COMPLETED" ? "View Solutions" : "Resume"}
                     </Link>
                   </div>
                 </div>
