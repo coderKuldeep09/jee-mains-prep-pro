@@ -4,6 +4,7 @@ import { PYQ_PAPERS_SEED } from "./pyq-papers-data";
 import { PHYSICS_QUESTIONS } from "./questions-physics";
 import { CHEMISTRY_QUESTIONS } from "./questions-chemistry";
 import { MATH_QUESTIONS } from "./questions-math";
+import { JEE_2025_JAN22_S1_QUESTIONS } from "./questions-2025-jan22-s1";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -30,17 +31,22 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
   const db = await getDb();
   const now = new Date().toISOString();
 
-  const qCountRow = await db.queryOne<{ c: number | string }>(
-    "SELECT COUNT(*) as c FROM questions WHERE created_by IS NULL"
+  const existingRows = await db.queryAll<{ question_text: string }>(
+    "SELECT question_text FROM questions"
   );
-  const pCountRow = await db.queryOne<{ c: number | string }>(
-    "SELECT COUNT(*) as c FROM pyq_papers"
-  );
+  const existingSet = new Set(existingRows.map((r) => r.question_text));
 
-  if (Number(qCountRow?.c ?? 0) === 0) {
-    const allQuestions = [...PHYSICS_QUESTIONS, ...CHEMISTRY_QUESTIONS, ...MATH_QUESTIONS];
+  const allQuestions = [
+    ...PHYSICS_QUESTIONS,
+    ...CHEMISTRY_QUESTIONS,
+    ...MATH_QUESTIONS,
+    ...JEE_2025_JAN22_S1_QUESTIONS,
+  ];
+  const missingQuestions = allQuestions.filter((q) => !existingSet.has(q.question_text));
+
+  if (missingQuestions.length > 0) {
     await db.transaction(async (tx) => {
-      for (const q of allQuestions) {
+      for (const q of missingQuestions) {
         await tx.execute(
           `INSERT INTO questions (
             subject, chapter, topic, difficulty, type, year, shift,
@@ -66,6 +72,10 @@ async function runSeed(): Promise<{ questionsCount: number; papersCount: number 
       }
     });
   }
+
+  const pCountRow = await db.queryOne<{ c: number | string }>(
+    "SELECT COUNT(*) as c FROM pyq_papers"
+  );
 
   if (Number(pCountRow?.c ?? 0) === 0) {
     await db.transaction(async (tx) => {
