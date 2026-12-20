@@ -195,24 +195,43 @@ export async function POST(req: Request) {
       seenCountMap.set(Number(r.question_id), Number(r.times_seen));
     }
 
-    // Target per subject (balanced distribution)
-    const basePerSubj = Math.floor(cfg.numQuestions / cfg.subjects.length);
-    const remainder = cfg.numQuestions % cfg.subjects.length;
+    // Determine effective subjects that actually match selected chapters (if chapters filter is active)
+    let activeSubjects: Subject[] = [...cfg.subjects];
+    if (cfg.chapters.length > 0) {
+      const { SYLLABUS_UNITS } = await import("@/lib/syllabus");
+      const subjectsWithMatchingChapters = new Set<Subject>();
+      for (const q of candidateRows) {
+        subjectsWithMatchingChapters.add(q.subject);
+      }
+      for (const u of SYLLABUS_UNITS) {
+        if (cfg.subjects.includes(u.subject) && u.chapters.some((c) => cfg.chapters.includes(c))) {
+          subjectsWithMatchingChapters.add(u.subject);
+        }
+      }
+      const filtered = cfg.subjects.filter((s) => subjectsWithMatchingChapters.has(s));
+      if (filtered.length > 0) {
+        activeSubjects = filtered;
+      }
+    }
+
+    // Target per active subject (balanced distribution)
+    const basePerSubj = Math.floor(cfg.numQuestions / activeSubjects.length);
+    const remainder = cfg.numQuestions % activeSubjects.length;
     const targetPerSubj: Record<Subject, number> = {
       Physics: 0,
       Chemistry: 0,
       Mathematics: 0,
     };
-    cfg.subjects.forEach((s, idx) => {
+    activeSubjects.forEach((s, idx) => {
       targetPerSubj[s] = basePerSubj + (idx < remainder ? 1 : 0);
     });
 
-    // Determine how many UNSEEN questions exist per subject, and auto-generate fresh ones if enabled
+    // Determine how many UNSEEN questions exist per active subject, and auto-generate fresh ones if enabled
     const shouldAutoGenerate = cfg.autoGenerateFresh !== false && !cfg.onlyBookmarked;
     const neededGenBySubject: Partial<Record<Subject, number>> = {};
 
     if (shouldAutoGenerate) {
-      for (const s of cfg.subjects) {
+      for (const s of activeSubjects) {
         const unseenInSubj = candidateRows.filter(
           (q) => q.subject === s && (seenCountMap.get(q.id) ?? 0) === 0
         ).length;
@@ -229,7 +248,7 @@ export async function POST(req: Request) {
         );
         const existingTexts = new Set(existingTextRows.map((r) => r.question_text));
         const freshQuestions = generateDynamicQuestions({
-          subjects: cfg.subjects,
+          subjects: activeSubjects,
           difficulties: cfg.difficulties,
           questionTypes: cfg.questionTypes,
           chapters: cfg.chapters,
@@ -295,7 +314,7 @@ export async function POST(req: Request) {
     const selected: RawQuestionRow[] = [];
     const selectedIds = new Set<number>();
 
-    for (const s of cfg.subjects) {
+    for (const s of activeSubjects) {
       const pool = sortByLeastSeen(candidateRows.filter((q) => q.subject === s));
       for (const q of pool.slice(0, targetPerSubj[s])) {
         if (selected.length >= targetCount) break;

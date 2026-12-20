@@ -656,25 +656,192 @@ const CHEMISTRY_TEMPLATES: TemplateFn[] = [
       source: "JEE Dynamic Variation",
     };
   },
-  // 10. Organic: Degree of unsaturation (DBE)
+  // 10. Organic: Degree of unsaturation (DBE) - MCQ & NUMERICAL
   () => {
-    const c = randInt(4, 8);
-    const dbe = randInt(1, 4);
+    const c = randInt(4, 12);
+    const dbe = randInt(1, 5);
     const h = 2 * c + 2 - 2 * dbe;
+    const isMcq = Math.random() < 0.6;
+    const mcq = isMcq
+      ? buildUniqueMcq(`$${dbe}$`, [`$${dbe + 1}$`, `$${dbe + 2}$`, `$${Math.max(0, dbe - 1)}$`])
+      : null;
     return {
       subject: "Chemistry",
       chapter: "General Organic Chemistry (GOC)",
       topic: "Degree of Unsaturation",
-      difficulty: "Easy",
-      type: "NUMERICAL",
+      difficulty: pick(["Easy", "Medium"]),
+      type: mcq ? "MCQ" : "NUMERICAL",
       year: null,
       shift: "Dynamic Mock Variant",
       question_text: `Calculate the Degree of Unsaturation (Double Bond Equivalent) for a hydrocarbon with molecular formula $\\text{C}_{${c}}\\text{H}_{${h}}$.`,
-      options: null,
-      correct_answer: String(dbe),
+      options: mcq ? mcq.options : null,
+      correct_answer: mcq ? mcq.correctIndex : String(dbe),
       formula_hint: "$\\text{DBE} = C + 1 - \\frac{H}{2}$",
       solution_steps:
         `1. $\\text{DBE} = ${c} + 1 - \\frac{${h}}{2} = ${c + 1} - ${h / 2} = ${dbe}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 11. Organic: Complete combustion of alkane O2 stoichiometry (MCQ & Numerical)
+  () => {
+    const n = randInt(2, 10);
+    const h = 2 * n + 2;
+    const molesAlkane = pick([1, 2, 4]);
+    const o2PerMol = (3 * n + 1) / 2;
+    const totalO2 = molesAlkane * o2PerMol;
+    const diff: Difficulty = molesAlkane === 1 ? "Easy" : "Medium";
+    const isMcq = !Number.isInteger(totalO2) || Math.random() < 0.65;
+    const mcq = isMcq
+      ? buildUniqueMcq(`$${totalO2}\\text{ mol}$`, [
+          `$${totalO2 + 2}\\text{ mol}$`,
+          `$${Math.max(1, totalO2 - 1)}\\text{ mol}$`,
+          `$${n * molesAlkane}\\text{ mol}$`,
+        ])
+      : null;
+    return {
+      subject: "Chemistry",
+      chapter: "Hydrocarbons & Haloalkanes",
+      topic: "Combustion of Hydrocarbons",
+      difficulty: diff,
+      type: mcq ? "MCQ" : "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `How many moles of $\\text{O}_2(\\text{g})$ are required for the complete combustion of $${molesAlkane}\\text{ mol}$ of alkane $\\text{C}_{${n}}\\text{H}_{${h}}$?`,
+      options: mcq ? mcq.options : null,
+      correct_answer: mcq ? mcq.correctIndex : String(totalO2),
+      formula_hint: "$\\text{C}_n\\text{H}_{2n+2} + \\left(\\frac{3n+1}{2}\\right)\\text{O}_2 \\rightarrow n\\text{CO}_2 + (n+1)\\text{H}_2\\text{O}$",
+      solution_steps:
+        `1. Each mole of $\\text{C}_{${n}}\\text{H}_{${h}}$ needs $\\frac{3(${n})+1}{2} = ${o2PerMol}\\text{ mol}$ of $\\text{O}_2$.\n` +
+        `2. For $${molesAlkane}\\text{ mol}$: $${molesAlkane} \\times ${o2PerMol} = ${totalO2}\\text{ mol}$ of $\\text{O}_2$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 12. Organic: Acetylation of polyhydroxy alcohol (mass increase = 42 * k)
+  () => {
+    const baseMass = pick([62, 76, 92, 108, 122, 136, 150, 182]);
+    const k = randInt(1, 5);
+    const finalMass = baseMass + 42 * k;
+    const isMcq = Math.random() < 0.7;
+    const mcq = isMcq
+      ? buildUniqueMcq(`$${k}$`, [`$${k + 1}$`, `$${k + 2}$`, `$${Math.max(1, k - 1)}$`])
+      : null;
+    return {
+      subject: "Chemistry",
+      chapter: "Alcohols, Phenols and Ethers",
+      topic: "Acetylation & Number of -OH Groups",
+      difficulty: "Hard",
+      type: mcq ? "MCQ" : "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `An organic compound of molar mass $${baseMass}\\text{ g/mol}$ upon complete acetylation with excess $\\text{CH}_3\\text{COCl}$ gives a derivative of molar mass $${finalMass}\\text{ g/mol}$. How many $-\\text{OH}$ groups are present in one molecule of the compound?`,
+      options: mcq ? mcq.options : null,
+      correct_answer: mcq ? mcq.correctIndex : String(k),
+      formula_hint: "Each $-\\text{OH} \\rightarrow -\\text{OCOCH}_3$ increases molar mass by $42\\text{ g/mol}$",
+      solution_steps:
+        `1. Replacing each $-\\text{H}$ ($1\\text{ g/mol}$) with $-\\text{COCH}_3$ ($43\\text{ g/mol}$) increases molar mass by $42\\text{ g/mol}$.\n` +
+        `2. Total mass increase $= ${finalMass} - ${baseMass} = ${42 * k}\\text{ g/mol}$.\n` +
+        `3. Number of $-\\text{OH}$ groups $= \\frac{${42 * k}}{42} = ${k}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 13. Organic: Alpha-hydrogens in ketone/aldehyde (Aldol count)
+  () => {
+    const cases = [
+      { name: "Propanone ($\\text{CH}_3\\text{COCH}_3$)", alpha: 6 },
+      { name: "Butan-$2$-one ($\\text{CH}_3\\text{COCH}_2\\text{CH}_3$)", alpha: 5 },
+      { name: "Pentan-$3$-one ($\\text{CH}_3\\text{CH}_2\\text{COCH}_2\\text{CH}_3$)", alpha: 4 },
+      { name: "$2$-Methylpropanal ($(\\text{CH}_3)_2\\text{CHCHO}$)", alpha: 1 },
+      { name: "Cyclohexanone", alpha: 4 },
+      { name: "Acetophenone ($\\text{C}_6\\text{H}_5\\text{COCH}_3$)", alpha: 3 },
+      { name: "$2,2$-Dimethylpropanal", alpha: 0 },
+      { name: "Ethanal ($\\text{CH}_3\\text{CHO}$)", alpha: 3 },
+    ];
+    const ch = pick(cases);
+    const mult = randInt(1, 3);
+    const total = ch.alpha * mult;
+    const isMcq = Math.random() < 0.7;
+    const mcq = isMcq
+      ? buildUniqueMcq(`$${total}$`, [`$${total + 2}$`, `$${total + 4}$`, `$${Math.max(0, total - 1)}$`])
+      : null;
+    return {
+      subject: "Chemistry",
+      chapter: "Aldehydes, Ketones and Carboxylic Acids",
+      topic: "Alpha-Hydrogen & Aldol Chemistry",
+      difficulty: "Medium",
+      type: mcq ? "MCQ" : "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text:
+        mult === 1
+          ? `How many $\\alpha$-hydrogen atoms are present in ${ch.name}?`
+          : `Find $N = ${mult} \\times (\\text{number of } \\alpha\\text{-hydrogens in } \\text{${ch.name.replace(/\$/g, "")}})$.`,
+      options: mcq ? mcq.options : null,
+      correct_answer: mcq ? mcq.correctIndex : String(total),
+      formula_hint: "$\\alpha$-hydrogens are $\\text{H}$ atoms on $sp^3$ carbons directly adjacent to $>\\text{C}=\\text{O}$",
+      solution_steps:
+        `1. Number of $\\alpha$-hydrogens in one molecule of ${ch.name} is $${ch.alpha}$.\n` +
+        (mult === 1
+          ? `2. Thus the answer is $${total}$.`
+          : `2. Multiplying by $${mult}$ gives $${mult} \\times ${ch.alpha} = ${total}$.`),
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 14. Organic: Peptide bonds in polypeptide
+  () => {
+    const n = randInt(4, 25);
+    const bonds = n - 1;
+    const mcq = buildUniqueMcq(`$${bonds}$`, [`$${n}$`, `$${n + 1}$`, `$${bonds - 1}$`]);
+    return {
+      subject: "Chemistry",
+      chapter: "Biomolecules",
+      topic: "Peptide Linkages & Proteins",
+      difficulty: "Easy",
+      type: "MCQ",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `How many peptide bonds ($-\\text{CONH}-$) are present in a linear polypeptide chain formed by condensing $${n}$ $\\alpha$-amino acid molecules?`,
+      options: mcq.options,
+      correct_answer: mcq.correctIndex,
+      formula_hint: "Number of peptide linkages $= n - 1$ for $n$ amino acids",
+      solution_steps:
+        `1. Each peptide bond links two adjacent amino acids with loss of $1\\text{ H}_2\\text{O}$ molecule.\n` +
+        `2. For $${n}$ amino acids, number of peptide bonds $= ${n} - 1 = ${bonds}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 15. Organic: Sigma & Pi bonds in hydrocarbon
+  () => {
+    const c = randInt(3, 9);
+    const pi = randInt(1, 3);
+    // For acyclic hydrocarbon with c carbons and pi double/triple bonds (DBE = pi): H = 2c + 2 - 2*pi
+    const h = 2 * c + 2 - 2 * pi;
+    // Total sigma bonds in acyclic molecule = total atoms - 1 = c + h - 1
+    const sigma = c + h - 1;
+    const isMcq = Math.random() < 0.7;
+    const mcq = isMcq
+      ? buildUniqueMcq(`$${sigma}\\text{ }\\sigma,\\,${pi}\\text{ }\\pi$`, [
+          `$${sigma - 1}\\text{ }\\sigma,\\,${pi}\\text{ }\\pi$`,
+          `$${sigma + 2}\\text{ }\\sigma,\\,${pi + 1}\\text{ }\\pi$`,
+          `$${c + h}\\text{ }\\sigma,\\,${pi}\\text{ }\\pi$`,
+        ])
+      : null;
+    return {
+      subject: "Chemistry",
+      chapter: "General Organic Chemistry (GOC)",
+      topic: "Sigma & Pi Bond Counting",
+      difficulty: "Hard",
+      type: mcq ? "MCQ" : "NUMERICAL",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: mcq
+        ? `An acyclic hydrocarbon has molecular formula $\\text{C}_{${c}}\\text{H}_{${h}}$. What are the numbers of $\\sigma$ and $\\pi$ bonds in one molecule?`
+        : `An acyclic hydrocarbon has molecular formula $\\text{C}_{${c}}\\text{H}_{${h}}$. Find the total number of $\\sigma$ bonds in one molecule.`,
+      options: mcq ? mcq.options : null,
+      correct_answer: mcq ? mcq.correctIndex : String(sigma),
+      formula_hint: "In any acyclic molecule, $\\sigma\\text{-bonds} = (\\text{total atoms}) - 1$ and $\\pi\\text{-bonds} = \\text{DBE}$",
+      solution_steps:
+        `1. Total atoms $= ${c} + ${h} = ${c + h}$. For an acyclic molecule, $\\sigma\\text{-bonds} = (${c + h}) - 1 = ${sigma}$.\n` +
+        `2. $\\text{DBE} = ${c} + 1 - \\frac{${h}}{2} = ${pi}$, so there are $${pi}$ $\\pi$-bonds.`,
       source: "JEE Dynamic Variation",
     };
   },
@@ -1008,6 +1175,63 @@ const MATH_TEMPLATES: TemplateFn[] = [
       source: "JEE Dynamic Variation",
     };
   },
+  // 13. Calculus: Hard Definite Integral int_0^a x^n dx
+  () => {
+    const n = pick([2, 3, 4]);
+    const a = pick([2, 3, 4]);
+    const mult = n + 1;
+    const val = Math.pow(a, n + 1);
+    const mcq = buildUniqueMcq(`$${val}$`, [
+      `$${val * mult}$`,
+      `$${Math.round(val / a)}$`,
+      `$${val + a}$`,
+    ]);
+    return {
+      subject: "Mathematics",
+      chapter: "Indefinite & Definite Integration",
+      topic: "Definite Integrals",
+      difficulty: "Hard",
+      type: "MCQ",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `Evaluate the definite integral $${mult} \\int_0^{${a}} x^{${n}}\\,dx$.`,
+      options: mcq.options,
+      correct_answer: mcq.correctIndex,
+      formula_hint: "$\\int_0^a x^n\\,dx = \\frac{a^{n+1}}{n+1}$",
+      solution_steps:
+        `1. $${mult}\\left[\\frac{x^{${n + 1}}}{${n + 1}}\\right]_0^{${a}} = ${a}^{${n + 1}} = ${val}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
+  // 14. Matrices: Hard |kA| = k^n |A|
+  () => {
+    const n = pick([2, 3]);
+    const k = pick([2, 3, 4]);
+    const detA = randInt(2, 6);
+    const val = Math.pow(k, n) * detA;
+    const mcq = buildUniqueMcq(`$${val}$`, [
+      `$${k * detA}$`,
+      `$${Math.pow(k, n - 1) * detA}$`,
+      `$${val + k}$`,
+    ]);
+    return {
+      subject: "Mathematics",
+      chapter: "Matrices and Determinants",
+      topic: "Scalar Multiple Determinant",
+      difficulty: "Hard",
+      type: "MCQ",
+      year: null,
+      shift: "Dynamic Mock Variant",
+      question_text: `If $A$ is a $${n} \\times ${n}$ square matrix with $|A| = ${detA}$, find $|${k}A|$.`,
+      options: mcq.options,
+      correct_answer: mcq.correctIndex,
+      formula_hint: "$|kA| = k^n |A|$ for an $n \\times n$ matrix",
+      solution_steps:
+        `1. Using $|kA| = k^n |A|$ with $n = ${n}$ and $k = ${k}$:\n` +
+        `2. $|${k}A| = ${k}^{${n}} \\times ${detA} = ${Math.pow(k, n)} \\times ${detA} = ${val}$.`,
+      source: "JEE Dynamic Variation",
+    };
+  },
 ];
 
 const TEMPLATES_BY_SUBJECT: Record<Subject, TemplateFn[]> = {
@@ -1032,7 +1256,7 @@ export function generateDynamicQuestions(params: {
     const templates = TEMPLATES_BY_SUBJECT[subj];
     let attempts = 0;
     let added = 0;
-    const maxAttempts = Math.max(400, needed * 60);
+    const maxAttempts = Math.max(2500, needed * 150);
 
     while (added < needed && attempts < maxAttempts) {
       attempts++;
